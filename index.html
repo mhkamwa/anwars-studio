@@ -1,0 +1,1517 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Anwars Studio" />
+  <title>anwars studio — Sistem Pengurusan Quotation, Invoice & Jobsheet</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0f172a;
+      --primary-hover: #1e293b;
+      --accent: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+      --radius: 10px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    button, a.btn {
+      font-family: inherit;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      border-radius: 8px;
+      font-weight: 600;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      text-decoration: none;
+      transition: background 0.15s, opacity 0.15s;
+    }
+
+    button svg, button span, a.btn svg, a.btn span {
+      pointer-events: none;
+    }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:active { opacity: 0.85; }
+    .btn-blue { background: #1d4ed8; color: #fff; }
+    .btn-green { background: #15803d; color: #fff; }
+    .btn-amber { background: #b45309; color: #fff; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: #b91c1c; }
+    .btn-sm { padding: 6px 10px; font-size: 12px; }
+
+    /* Top Header */
+    .topbar {
+      background: #0f172a;
+      color: #fff;
+      padding: 14px 20px;
+      padding-top: max(14px, env(safe-area-inset-top));
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .brand-title {
+      font-size: 19px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: lowercase;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: #94a3b8;
+      margin: 2px 0 0 0;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 16px 60px 16px;
+    }
+
+    /* Stats */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+    }
+
+    .stat-label { font-size: 12px; color: var(--muted); font-weight: 600; }
+    .stat-val { font-size: 22px; font-weight: 800; margin-top: 4px; color: var(--text); }
+
+    /* Action Bar */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: #e2e8f0;
+      padding: 4px;
+      border-radius: 10px;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: #475569;
+      padding: 8px 14px;
+      border-radius: 7px;
+      font-size: 13px;
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: #0f172a;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.08);
+    }
+
+    .create-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    /* Search & Filter */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .input-control {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+      -webkit-appearance: none;
+    }
+
+    .input-control:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Table */
+    .table-wrap {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table.main-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      font-size: 13px;
+    }
+
+    table.main-table th {
+      background: #f8fafc;
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      color: #475569;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    table.main-table td {
+      padding: 12px;
+      border-bottom: 1px solid #e2e8f0;
+      vertical-align: middle;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .badge-qt { background: #dbeafe; color: #1e40af; }
+    .badge-inv { background: #dcfce7; color: #166534; }
+    .badge-js { background: #fef3c7; color: #92400e; }
+    .badge-status { background: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: flex-start;
+      justify-content: center;
+      padding: 16px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: #fff;
+      border-radius: 12px;
+      width: 100%;
+      max-width: 840px;
+      padding: 20px;
+      margin: auto;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 12px;
+      margin-bottom: 16px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 800;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #334155;
+    }
+
+    /* Item Rows Editor */
+    .items-section {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px;
+      background: #f8fafc;
+      margin-bottom: 14px;
+    }
+
+    .items-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+
+    .item-row-card {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      margin-bottom: 10px;
+      display: grid;
+      grid-template-columns: 1fr 110px 80px 110px 38px;
+      gap: 8px;
+      align-items: start;
+    }
+
+    @media (max-width: 680px) {
+      .item-row-card {
+        grid-template-columns: 1fr 1fr;
+      }
+      .item-row-card .desc-col {
+        grid-column: 1 / -1;
+      }
+    }
+
+    /* Size Grid for Jobsheet */
+    .size-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(68px, 1fr));
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .size-cell {
+      background: #fff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px;
+      text-align: center;
+    }
+
+    .size-cell span {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: #475569;
+      margin-bottom: 3px;
+    }
+
+    .size-cell input {
+      width: 100%;
+      text-align: center;
+      border: 1px solid #e2e8f0;
+      border-radius: 4px;
+      padding: 4px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* A4 Preview Container */
+    .preview-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: #0f172a;
+      color: #fff;
+      padding: 12px 16px;
+      border-radius: 10px 10px 0 0;
+    }
+
+    .a4-scroll-area {
+      background: #64748b;
+      padding: 16px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      display: flex;
+      justify-content: center;
+    }
+
+    .a4-sheet {
+      width: 794px;
+      min-height: 1123px;
+      background: #ffffff;
+      color: #000000;
+      padding: 42px 48px;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+      font-family: Arial, Helvetica, sans-serif;
+      font-size: 12px;
+      line-height: 1.45;
+      box-sizing: border-box;
+      flex-shrink: 0;
+    }
+
+    .a4-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+
+    .a4-items-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      margin-top: 14px;
+    }
+
+    .a4-items-table th {
+      background: #111827;
+      color: #ffffff;
+      padding: 9px 10px;
+      font-size: 11px;
+      text-transform: uppercase;
+      border: 1px solid #111827;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .a4-items-table td {
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      vertical-align: top;
+      word-wrap: break-word;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 9999;
+      display: none;
+      box-shadow: 0 10px 15px rgba(0,0,0,0.2);
+    }
+
+    .footer-note {
+      text-align: center;
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 28px;
+    }
+
+    /* Print Styles for Safari & Desktop */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 0;
+      }
+      html, body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #previewModal, #previewModal * {
+        visibility: visible;
+      }
+      #previewModal {
+        position: absolute !important;
+        inset: 0 !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        background: #ffffff !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      .preview-toolbar, .no-print {
+        display: none !important;
+      }
+      .a4-scroll-area {
+        background: #ffffff !important;
+        padding: 0 !important;
+        display: block !important;
+        overflow: visible !important;
+      }
+      .a4-sheet {
+        width: 210mm !important;
+        min-height: 297mm !important;
+        padding: 14mm 16mm !important;
+        box-shadow: none !important;
+        margin: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div>
+      <h1 class="brand-title">anwars studio</h1>
+      <p class="brand-sub">Sistem Pengurusan Quotation, Invoice &amp; Jobsheet</p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn-outline btn-sm" onclick="window.exportBackupJSON()">Eksport Backup</button>
+      <button type="button" class="btn-outline btn-sm" onclick="window.resetSampleData()">Set Semula Contoh</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Ringkasan Statistik -->
+    <section class="stats-grid" id="statsGrid"></section>
+
+    <!-- Bar Tab & Butang Cipta -->
+    <section class="action-bar">
+      <div class="tabs" id="tabContainer">
+        <button type="button" class="tab-btn active" data-filter="ALL" onclick="window.setFilter('ALL')">Semua Dokumen</button>
+        <button type="button" class="tab-btn" data-filter="QUOTATION" onclick="window.setFilter('QUOTATION')">Quotation</button>
+        <button type="button" class="tab-btn" data-filter="INVOICE" onclick="window.setFilter('INVOICE')">Invoice</button>
+        <button type="button" class="tab-btn" data-filter="JOBSHEET" onclick="window.setFilter('JOBSHEET')">Jobsheet</button>
+      </div>
+
+      <div class="create-group">
+        <button type="button" class="btn-blue" onclick="window.openCreateModal('QUOTATION')">+ Cipta Quotation</button>
+        <button type="button" class="btn-green" onclick="window.openCreateModal('INVOICE')">+ Cipta Invoice</button>
+        <button type="button" class="btn-amber" onclick="window.openCreateModal('JOBSHEET')">+ Cipta Jobsheet</button>
+      </div>
+    </section>
+
+    <!-- Carian -->
+    <section class="filter-bar">
+      <input type="search" id="searchInput" class="input-control" placeholder="Cari nombor dokumen (cth: INV20260914-002), nama pelanggan, atau item..." oninput="window.renderTable()" />
+    </section>
+
+    <!-- Jadual Senarai Dokumen -->
+    <section class="table-wrap">
+      <table class="main-table">
+        <thead>
+          <tr>
+            <th>Jenis</th>
+            <th>No. Dokumen &amp; Fail</th>
+            <th>Pelanggan</th>
+            <th>Tarikh / Penghantaran</th>
+            <th>Jumlah (RM)</th>
+            <th>Status</th>
+            <th>Tindakan</th>
+          </tr>
+        </thead>
+        <tbody id="docTableBody"></tbody>
+      </table>
+    </section>
+
+    <p class="footer-note">&copy; 2026 Anwars Studio. Hak Cipta Terpelihara. | A-1-023-A, Jalan LP 7/3, Taman Lestari Perdana, 43300 Seri Kembangan, Selangor</p>
+  </main>
+
+  <!-- MODAL CIPTA / SUNTING DOKUMEN -->
+  <div class="modal-backdrop" id="editorModal">
+    <div class="modal-box">
+      <div class="modal-header">
+        <h2 class="modal-title" id="editorTitle">Cipta Dokumen Baharu</h2>
+        <button type="button" class="btn-outline btn-sm" onclick="window.closeModal('editorModal')">Tutup</button>
+      </div>
+
+      <form id="docForm" onsubmit="window.handleFormSubmit(event)">
+        <input type="hidden" id="docId" />
+        <input type="hidden" id="docType" />
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="docNo">Nombor Dokumen</label>
+            <input type="text" id="docNo" class="input-control" required />
+          </div>
+          <div class="form-group">
+            <label for="fileNo">Nombor Fail Induk</label>
+            <input type="text" id="fileNo" class="input-control" required />
+          </div>
+          <div class="form-group">
+            <label for="docDate">Tarikh Keluaran / Semakan</label>
+            <input type="date" id="docDate" class="input-control" required />
+          </div>
+          <div class="form-group">
+            <label for="deliveryDate">Tarikh Penghantaran (Delivery Date)</label>
+            <input type="date" id="deliveryDate" class="input-control" />
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="custName">Nama Pelanggan / Syarikat</label>
+            <input type="text" id="custName" class="input-control" placeholder="cth: Qalby Beauty Sdn Bhd" required />
+          </div>
+          <div class="form-group">
+            <label for="custPhone">No. Telefon / WhatsApp</label>
+            <input type="text" id="custPhone" class="input-control" placeholder="cth: 018-3458687" />
+          </div>
+          <div class="form-group">
+            <label for="docStatus">Status Dokumen</label>
+            <select id="docStatus" class="input-control"></select>
+          </div>
+          <div class="form-group" id="paymentTermsGroup">
+            <label for="paymentTerm">Syarat Bayaran (Payment Term)</label>
+            <select id="paymentTerm" class="input-control">
+              <option value="FULL PAYMENT REQUIRED">FULL PAYMENT REQUIRED</option>
+              <option value="50% DEPOSIT REQUIRED">50% DEPOSIT REQUIRED</option>
+              <option value="BALANCE UPON DELIVERY">BALANCE UPON DELIVERY</option>
+              <option value="CASH ON DELIVERY (COD)">CASH ON DELIVERY (COD)</option>
+              <option value="30 DAYS CREDIT">30 DAYS CREDIT</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label for="custAddress">Alamat Pelanggan</label>
+          <textarea id="custAddress" class="input-control" rows="2" placeholder="Masukkan alamat lengkap pelanggan..."></textarea>
+        </div>
+
+        <!-- Bahagian Khusus Jobsheet -->
+        <div id="jobsheetFields" style="display:none; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; padding:12px; margin-bottom:14px;">
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="printType">Jenis Cetakan / Kemasan</label>
+              <input type="text" id="printType" class="input-control" placeholder="cth: Full Sublimation / Synthetic Paper UV" />
+            </div>
+            <div class="form-group">
+              <label for="artworkLink">Pautan Fail Artwork (300ppi / Vektor)</label>
+              <input type="text" id="artworkLink" class="input-control" placeholder="https://drive.google.com/..." />
+            </div>
+          </div>
+          <label style="display:block; font-size:12px; font-weight:700; color:#92400e;">Pecahan Kuantiti Saiz (XS – 7XL, tanpa 6XL)</label>
+          <div class="size-grid" id="sizeGrid"></div>
+        </div>
+
+        <!-- Senarai Item Dinamik -->
+        <div class="items-section">
+          <div class="items-header">
+            <strong style="font-size:13px;">Senarai Item &amp; Spesifikasi</strong>
+            <button type="button" class="btn-primary btn-sm" onclick="window.addItemRow()">+ Tambah Baris Item</button>
+          </div>
+
+          <div id="itemsContainer"></div>
+
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-top:10px; padding-top:10px; border-top:1px dashed #cbd5e1;">
+            <button type="button" class="btn-outline btn-sm" onclick="window.addItemRow()">+ Tambah Baris Item</button>
+            <div style="text-align:right;">
+              <div style="font-size:15px; font-weight:800;">GRAND TOTAL: RM <span id="editorGrandTotal">0.00</span></div>
+              <div style="font-size:11px; color:#475569; font-weight:600;" id="editorAmountWords">RINGGIT MALAYSIA: SIFAR SAHAJA</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:16px;">
+          <label for="docNotes">Catatan Tambahan (Pilihan)</label>
+          <input type="text" id="docNotes" class="input-control" placeholder="Catatan tambahan untuk pelanggan atau produksi..." />
+        </div>
+
+        <div style="display:flex; justify-content:flex-end; gap:8px;">
+          <button type="button" class="btn-outline" onclick="window.closeModal('editorModal')">Batal</button>
+          <button type="submit" class="btn-primary">Simpan Dokumen</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL PRATONTON A4 & CETAK -->
+  <div class="modal-backdrop" id="previewModal">
+    <div style="width:100%; max-width:860px; margin:auto;">
+      <div class="preview-toolbar no-print">
+        <strong style="font-size:14px;" id="previewHeaderTitle">Pratonton Dokumen A4</strong>
+        <div style="display:flex; flex-wrap:wrap; gap:8px;">
+          <button type="button" class="btn-green btn-sm" onclick="window.openShareModal(window.currentPreviewId)">Kongsi (Share / WhatsApp)</button>
+          <button type="button" class="btn-blue btn-sm" onclick="window.printA4()">Cetak / Simpan PDF</button>
+          <button type="button" class="btn-outline btn-sm" onclick="window.closeModal('previewModal')">Tutup</button>
+        </div>
+      </div>
+      <div class="a4-scroll-area">
+        <div class="a4-sheet" id="a4SheetContent"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONGSI (SHARE SHEET / WHATSAPP / E-MEL) -->
+  <div class="modal-backdrop" id="shareModal">
+    <div class="modal-box" style="max-width:520px;">
+      <div class="modal-header">
+        <h2 class="modal-title">Kongsi Dokumen Rasmi</h2>
+        <button type="button" class="btn-outline btn-sm" onclick="window.closeModal('shareModal')">Tutup</button>
+      </div>
+      <p style="font-size:12px; color:#475569; margin-top:0;">Pilih cara perkongsian di bawah untuk menghantar butiran atau fail dokumen kepada pelanggan:</p>
+      <textarea id="sharePreviewText" class="input-control" rows="8" readonly style="font-size:12px; background:#f8fafc; margin-bottom:12px;"></textarea>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="btn-primary" onclick="window.triggerIOSNativeShare()">Kongsi Melalui iOS Share Sheet (AirDrop / WhatsApp / Fail)</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <a id="waDirectLink" href="#" target="_blank" rel="noopener" class="btn btn-green">Hantar WhatsApp</a>
+          <a id="mailDirectLink" href="#" class="btn btn-blue">Hantar E-mel</a>
+        </div>
+        <button type="button" class="btn-outline" onclick="window.copyShareText()">Salin Teks Ringkasan (Copy)</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toastMsg"></div>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "anwars_studio_docs_v1";
+      var SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "7XL"];
+      var activeFilter = "ALL";
+      window.currentPreviewId = null;
+      window.currentShareDocId = null;
+
+      var SAMPLE_DOCS = [
+        {
+          id: "doc-inv-20260914-002",
+          type: "INVOICE",
+          docNo: "INV20260914-002",
+          fileNo: "FAIL-INV20260914-002",
+          date: "2026-09-14",
+          deliveryDate: "2026-09-17",
+          custName: "Qalby Beauty Sdn Bhd",
+          custPhone: "018-3458687",
+          custAddress: "B-2-2, Landmark Residence 2, Jalan Landmark Residence, Bandar Sungai Long 43000 Kajang, Selangor",
+          status: "Unpaid",
+          paymentTerm: "FULL PAYMENT REQUIRED",
+          printType: "Synthetic Paper UV printing",
+          artworkLink: "",
+          sizes: {},
+          notes: "",
+          items: [
+            {
+              title: "ROLL UP BUNTING",
+              specs: "76cm x 200cm
+Synthetic Paper UV printing
+Aluminium Case",
+              price: 165.00,
+              qty: 29
+            }
+          ]
+        },
+        {
+          id: "doc-qt-20261215-001",
+          type: "QUOTATION",
+          docNo: "QT20261215-001",
+          fileNo: "FAIL-QT20261215-001",
+          date: "2026-12-15",
+          deliveryDate: "2026-12-22",
+          custName: "TUPAI Apparel Enterprise",
+          custPhone: "018-3458687",
+          custAddress: "Seri Kembangan, Selangor",
+          status: "Approved",
+          paymentTerm: "50% DEPOSIT REQUIRED",
+          printType: "Full Sublimation Microfiber",
+          artworkLink: "",
+          sizes: {},
+          notes: "Harga termasuk reka bentuk grafik standard.",
+          items: [
+            {
+              title: "MH01 PREMIUM POLO LUXEBLEND",
+              specs: "Navy Blue | Cetakan Sublimasi Penuh
+Saiz XS - 7XL",
+              price: 39.90,
+              qty: 50
+            }
+          ]
+        },
+        {
+          id: "doc-js-20261215-001",
+          type: "JOBSHEET",
+          docNo: "JS20261215-001",
+          fileNo: "FAIL-QT20261215-001",
+          date: "2026-12-15",
+          deliveryDate: "2026-12-22",
+          custName: "TUPAI Apparel Enterprise",
+          custPhone: "018-3458687",
+          custAddress: "Seri Kembangan, Selangor",
+          status: "In Production",
+          paymentTerm: "50% DEPOSIT REQUIRED",
+          printType: "Full Sublimation 300ppi",
+          artworkLink: "https://drive.google.com/drive/folders/anwars-studio-artwork",
+          sizes: { XS: 2, S: 8, M: 15, L: 15, XL: 6, "2XL": 2, "3XL": 1, "4XL": 1, "5XL": 0, "7XL": 0 },
+          notes: "Semak warna Navy Blue sebelum cetakan pukal.",
+          items: [
+            {
+              title: "MH01 PREMIUM POLO LUXEBLEND",
+              specs: "Navy Blue | Kolar Polo & Butang",
+              price: 39.90,
+              qty: 50
+            }
+          ]
+        }
+      ];
+
+      function safeGetDocs() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(SAMPLE_DOCS));
+            return JSON.parse(JSON.stringify(SAMPLE_DOCS));
+          }
+          return JSON.parse(raw);
+        } catch (e) {
+          if (!window._memDocs) {
+            window._memDocs = JSON.parse(JSON.stringify(SAMPLE_DOCS));
+          }
+          return window._memDocs;
+        }
+      }
+
+      function safeSaveDocs(docs) {
+        window._memDocs = docs;
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
+        } catch (e) {
+          // Safari Private Browsing fallback
+        }
+      }
+
+      function showToast(msg) {
+        var el = document.getElementById("toastMsg");
+        el.textContent = msg;
+        el.style.display = "block";
+        clearTimeout(window._toastTimer);
+        window._toastTimer = setTimeout(function () {
+          el.style.display = "none";
+        }, 2800);
+      }
+
+      function formatMYR(num) {
+        var n = parseFloat(num) || 0;
+        return n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function formatDateDisplay(isoStr) {
+        if (!isoStr) return "-";
+        var parts = isoStr.split("-");
+        if (parts.length === 3) {
+          return parts[2] + "/" + parts[1] + "/" + parts[0];
+        }
+        return isoStr;
+      }
+
+      function todayISO() {
+        var d = new Date();
+        var yyyy = d.getFullYear();
+        var mm = String(d.getMonth() + 1).padStart(2, "0");
+        var dd = String(d.getDate()).padStart(2, "0");
+        return yyyy + "-" + mm + "-" + dd;
+      }
+
+      function generateDocNumber(type, docs) {
+        var prefix = type === "QUOTATION" ? "QT" : type === "INVOICE" ? "INV" : "JS";
+        var dateCompact = todayISO().replace(/-/g, "");
+        var count = docs.filter(function (d) { return d.type === type; }).length + 1;
+        return prefix + dateCompact + "-" + String(count).padStart(3, "0");
+      }
+
+      // Penukaran Angka kepada Perkataan Bahasa Melayu
+      function numberToMalayWords(amount) {
+        var num = Math.round((parseFloat(amount) || 0) * 100);
+        var ringgit = Math.floor(num / 100);
+        var sen = num % 100;
+
+        var ones = ["", "SATU", "DUA", "TIGA", "EMPAT", "LIMA", "ENAM", "TUJUH", "LAPAN", "SEMBILAN"];
+
+        function convertBelowThousand(n) {
+          var str = "";
+          if (n >= 100) {
+            var r = Math.floor(n / 100);
+            str += (r === 1 ? "SERATUS" : ones[r] + " RATUS") + " ";
+            n %= 100;
+          }
+          if (n >= 20) {
+            var p = Math.floor(n / 10);
+            str += ones[p] + " PULUH ";
+            n %= 10;
+          } else if (n >= 10) {
+            if (n === 10) str += "SEPULUH ";
+            else if (n === 11) str += "SEBELAS ";
+            else str += ones[n - 10] + " BELAS ";
+            n = 0;
+          }
+          if (n > 0) {
+            str += ones[n] + " ";
+          }
+          return str.trim();
+        }
+
+        function convertInteger(n) {
+          if (n === 0) return "SIFAR";
+          var result = "";
+          if (n >= 1000000) {
+            var juta = Math.floor(n / 1000000);
+            result += convertBelowThousand(juta) + " JUTA ";
+            n %= 1000000;
+          }
+          if (n >= 1000) {
+            var ribu = Math.floor(n / 1000);
+            result += (ribu === 1 ? "SERIBU" : convertBelowThousand(ribu) + " RIBU") + " ";
+            n %= 1000;
+          }
+          if (n > 0) {
+            result += convertBelowThousand(n);
+          }
+          return result.trim();
+        }
+
+        var words = "RINGGIT MALAYSIA: " + convertInteger(ringgit);
+        if (sen > 0) {
+          words += " DAN SEN " + convertInteger(sen);
+        }
+        return words + " SAHAJA";
+      }
+
+      function calcDocTotal(doc) {
+        if (!doc.items || !doc.items.length) return 0;
+        return doc.items.reduce(function (sum, item) {
+          return sum + ((parseFloat(item.price) || 0) * (parseFloat(item.qty) || 0));
+        }, 0);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      window.setFilter = function (filter) {
+        activeFilter = filter;
+        var btns = document.querySelectorAll(".tab-btn");
+        btns.forEach(function (b) {
+          b.classList.toggle("active", b.getAttribute("data-filter") === filter);
+        });
+        window.renderTable();
+      };
+
+      window.renderStats = function () {
+        var docs = safeGetDocs();
+        var qtCount = docs.filter(function (d) { return d.type === "QUOTATION"; }).length;
+        var invDocs = docs.filter(function (d) { return d.type === "INVOICE"; });
+        var jsCount = docs.filter(function (d) { return d.type === "JOBSHEET"; }).length;
+        var invTotal = invDocs.reduce(function (s, d) { return s + calcDocTotal(d); }, 0);
+
+        document.getElementById("statsGrid").innerHTML =
+          '<div class="stat-card"><div class="stat-label">Jumlah Quotation</div><div class="stat-val">' + qtCount + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Jumlah Invoice</div><div class="stat-val">' + invDocs.length + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Nilai Keseluruhan Invoice</div><div class="stat-val">RM ' + formatMYR(invTotal) + '</div></div>' +
+          '<div class="stat-card"><div class="stat-label">Jobsheet Produksi</div><div class="stat-val">' + jsCount + '</div></div>';
+      };
+
+      window.renderTable = function () {
+        window.renderStats();
+        var docs = safeGetDocs();
+        var q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
+
+        var filtered = docs.filter(function (d) {
+          if (activeFilter !== "ALL" && d.type !== activeFilter) return false;
+          if (!q) return true;
+          var itemStr = (d.items || []).map(function (i) { return i.title + " " + i.specs; }).join(" ").toLowerCase();
+          return (
+            (d.docNo || "").toLowerCase().indexOf(q) !== -1 ||
+            (d.fileNo || "").toLowerCase().indexOf(q) !== -1 ||
+            (d.custName || "").toLowerCase().indexOf(q) !== -1 ||
+            itemStr.indexOf(q) !== -1
+          );
+        });
+
+        var tbody = document.getElementById("docTableBody");
+        if (!filtered.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:28px; color:#64748b;">Tiada rekod dokumen ditemui. Klik butang Cipta di atas untuk bermula.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = filtered.map(function (d) {
+          var badgeClass = d.type === "QUOTATION" ? "badge-qt" : d.type === "INVOICE" ? "badge-inv" : "badge-js";
+          var total = calcDocTotal(d);
+          var convertBtn = "";
+          if (d.type === "QUOTATION") {
+            convertBtn = '<button type="button" class="btn-green btn-sm" onclick="window.convertDoc('' + d.id + '', 'INVOICE')">Ke Invoice</button>';
+          } else if (d.type === "INVOICE") {
+            convertBtn = '<button type="button" class="btn-amber btn-sm" onclick="window.convertDoc('' + d.id + '', 'JOBSHEET')">Ke Jobsheet</button>';
+          }
+
+          return (
+            '<tr>' +
+              '<td><span class="badge ' + badgeClass + '">' + d.type + '</span></td>' +
+              '<td><strong>' + escapeHtml(d.docNo) + '</strong><br><span style="font-size:11px; color:#64748b;">' + escapeHtml(d.fileNo) + '</span></td>' +
+              '<td><strong>' + escapeHtml(d.custName) + '</strong><br><span style="font-size:11px; color:#64748b;">' + escapeHtml(d.custPhone || "-") + '</span></td>' +
+              '<td>Tarikh: ' + formatDateDisplay(d.date) + '<br><span style="font-size:11px; color:#64748b;">Hantar: ' + formatDateDisplay(d.deliveryDate) + '</span></td>' +
+              '<td><strong>RM ' + formatMYR(total) + '</strong></td>' +
+              '<td><span class="badge badge-status">' + escapeHtml(d.status) + '</span></td>' +
+              '<td>' +
+                '<div class="row-actions">' +
+                  '<button type="button" class="btn-primary btn-sm" onclick="window.openPreview('' + d.id + '')">A4 / PDF</button>' +
+                  '<button type="button" class="btn-outline btn-sm" onclick="window.openShareModal('' + d.id + '')">Kongsi</button>' +
+                  convertBtn +
+                  '<button type="button" class="btn-outline btn-sm" onclick="window.openEditModal('' + d.id + '')">Sunting</button>' +
+                  '<button type="button" class="btn-danger btn-sm" onclick="window.deleteDoc('' + d.id + '')">Padam</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join("");
+      };
+
+      function populateStatusOptions(type, selected) {
+        var sel = document.getElementById("docStatus");
+        var opts = type === "QUOTATION"
+          ? ["Draft", "Sent", "Approved", "Rejected"]
+          : type === "INVOICE"
+            ? ["Unpaid", "Deposit Paid", "Paid", "Overdue"]
+            : ["New Job", "In Production", "Quality Check", "Completed"];
+        sel.innerHTML = opts.map(function (o) {
+          return '<option value="' + o + '"' + (o === selected ? ' selected' : '') + '>' + o + '</option>';
+        }).join("");
+      }
+
+      function renderSizeInputs(sizeData) {
+        var grid = document.getElementById("sizeGrid");
+        grid.innerHTML = SIZES.map(function (sz) {
+          var val = (sizeData && sizeData[sz]) ? sizeData[sz] : 0;
+          return (
+            '<div class="size-cell">' +
+              '<span>' + sz + '</span>' +
+              '<input type="number" min="0" data-size="' + sz + '" value="' + val + '" oninput="window.syncQtyFromSizes()" />' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      window.syncQtyFromSizes = function () {
+        var inputs = document.querySelectorAll("#sizeGrid input[data-size]");
+        var total = 0;
+        inputs.forEach(function (inp) {
+          total += parseInt(inp.value, 10) || 0;
+        });
+        if (total > 0) {
+          var firstQty = document.querySelector("#itemsContainer .item-qty");
+          if (firstQty) {
+            firstQty.value = total;
+            window.recalcEditorTotal();
+          }
+        }
+      };
+
+      window.addItemRow = function (item) {
+        var container = document.getElementById("itemsContainer");
+        var data = item || { title: "", specs: "", price: 0, qty: 1 };
+        var row = document.createElement("div");
+        row.className = "item-row-card";
+        row.innerHTML =
+          '<div class="desc-col">' +
+            '<input type="text" class="input-control item-title" placeholder="Tajuk Item (cth: ROLL UP BUNTING)" value="' + escapeHtml(data.title) + '" style="font-weight:700; margin-bottom:6px;" required />' +
+            '<textarea class="input-control item-specs" rows="2" placeholder="Spesifikasi (Saiz, Material, Kemasan...)">' + escapeHtml(data.specs) + '</textarea>' +
+          '</div>' +
+          '<div>' +
+            '<label style="font-size:11px; color:#64748b;">Harga Unit (RM)</label>' +
+            '<input type="number" step="0.01" min="0" class="input-control item-price" value="' + (data.price || 0) + '" oninput="window.recalcEditorTotal()" required />' +
+          '</div>' +
+          '<div>' +
+            '<label style="font-size:11px; color:#64748b;">Kuantiti</label>' +
+            '<input type="number" step="1" min="1" class="input-control item-qty" value="' + (data.qty || 1) + '" oninput="window.recalcEditorTotal()" required />' +
+          '</div>' +
+          '<div>' +
+            '<label style="font-size:11px; color:#64748b;">Jumlah (RM)</label>' +
+            '<div class="item-line-total" style="padding:9px 4px; font-weight:700; font-size:13px;">0.00</div>' +
+          '</div>' +
+          '<div style="padding-top:18px;">' +
+            '<button type="button" class="btn-danger btn-sm" onclick="window.removeItemRow(this)" title="Padam Baris">X</button>' +
+          '</div>';
+        container.appendChild(row);
+        window.recalcEditorTotal();
+      };
+
+      window.removeItemRow = function (btn) {
+        var container = document.getElementById("itemsContainer");
+        if (container.children.length <= 1) {
+          showToast("Sekurang-kurangnya 1 baris item diperlukan.");
+          return;
+        }
+        var card = btn.closest(".item-row-card");
+        if (card) card.remove();
+        window.recalcEditorTotal();
+      };
+
+      window.recalcEditorTotal = function () {
+        var cards = document.querySelectorAll("#itemsContainer .item-row-card");
+        var grand = 0;
+        cards.forEach(function (card) {
+          var price = parseFloat(card.querySelector(".item-price").value) || 0;
+          var qty = parseFloat(card.querySelector(".item-qty").value) || 0;
+          var line = price * qty;
+          grand += line;
+          card.querySelector(".item-line-total").textContent = formatMYR(line);
+        });
+        document.getElementById("editorGrandTotal").textContent = formatMYR(grand);
+        document.getElementById("editorAmountWords").textContent = numberToMalayWords(grand);
+      };
+
+      window.openCreateModal = function (type) {
+        var docs = safeGetDocs();
+        var newNo = generateDocNumber(type, docs);
+        document.getElementById("editorTitle").textContent = "Cipta " + type + " Baharu";
+        document.getElementById("docId").value = "";
+        document.getElementById("docType").value = type;
+        document.getElementById("docNo").value = newNo;
+        document.getElementById("fileNo").value = "FAIL-" + newNo;
+        document.getElementById("docDate").value = todayISO();
+        document.getElementById("deliveryDate").value = "";
+        document.getElementById("custName").value = "";
+        document.getElementById("custPhone").value = "";
+        document.getElementById("custAddress").value = "";
+        document.getElementById("paymentTerm").value = "FULL PAYMENT REQUIRED";
+        document.getElementById("printType").value = "";
+        document.getElementById("artworkLink").value = "";
+        document.getElementById("docNotes").value = "";
+
+        populateStatusOptions(type);
+        document.getElementById("jobsheetFields").style.display = type === "JOBSHEET" ? "block" : "none";
+        document.getElementById("paymentTermsGroup").style.display = type === "JOBSHEET" ? "none" : "block";
+        renderSizeInputs({});
+
+        var container = document.getElementById("itemsContainer");
+        container.innerHTML = "";
+        window.addItemRow({ title: "", specs: "", price: 0, qty: 1 });
+
+        document.getElementById("editorModal").classList.add("open");
+      };
+
+      window.openEditModal = function (id) {
+        var docs = safeGetDocs();
+        var doc = docs.find(function (d) { return d.id === id; });
+        if (!doc) return;
+
+        document.getElementById("editorTitle").textContent = "Sunting " + doc.type + " (" + doc.docNo + ")";
+        document.getElementById("docId").value = doc.id;
+        document.getElementById("docType").value = doc.type;
+        document.getElementById("docNo").value = doc.docNo;
+        document.getElementById("fileNo").value = doc.fileNo || ("FAIL-" + doc.docNo);
+        // Kemas kini tarikh semakan kepada tarikh semasa
+        document.getElementById("docDate").value = todayISO();
+        document.getElementById("deliveryDate").value = doc.deliveryDate || "";
+        document.getElementById("custName").value = doc.custName || "";
+        document.getElementById("custPhone").value = doc.custPhone || "";
+        document.getElementById("custAddress").value = doc.custAddress || "";
+        document.getElementById("paymentTerm").value = doc.paymentTerm || "FULL PAYMENT REQUIRED";
+        document.getElementById("printType").value = doc.printType || "";
+        document.getElementById("artworkLink").value = doc.artworkLink || "";
+        document.getElementById("docNotes").value = doc.notes || "";
+
+        populateStatusOptions(doc.type, doc.status);
+        document.getElementById("jobsheetFields").style.display = doc.type === "JOBSHEET" ? "block" : "none";
+        document.getElementById("paymentTermsGroup").style.display = doc.type === "JOBSHEET" ? "none" : "block";
+        renderSizeInputs(doc.sizes || {});
+
+        var container = document.getElementById("itemsContainer");
+        container.innerHTML = "";
+        (doc.items && doc.items.length ? doc.items : [{ title: "", specs: "", price: 0, qty: 1 }]).forEach(function (it) {
+          window.addItemRow(it);
+        });
+
+        document.getElementById("editorModal").classList.add("open");
+      };
+
+      window.handleFormSubmit = function (e) {
+        e.preventDefault();
+        var docs = safeGetDocs();
+        var id = document.getElementById("docId").value;
+        var type = document.getElementById("docType").value;
+
+        var items = [];
+        document.querySelectorAll("#itemsContainer .item-row-card").forEach(function (card) {
+          items.push({
+            title: card.querySelector(".item-title").value.trim(),
+            specs: card.querySelector(".item-specs").value.trim(),
+            price: parseFloat(card.querySelector(".item-price").value) || 0,
+            qty: parseInt(card.querySelector(".item-qty").value, 10) || 1
+          });
+        });
+
+        var sizes = {};
+        document.querySelectorAll("#sizeGrid input[data-size]").forEach(function (inp) {
+          var v = parseInt(inp.value, 10) || 0;
+          if (v > 0) sizes[inp.getAttribute("data-size")] = v;
+        });
+
+        var payload = {
+          id: id || ("doc-" + Date.now()),
+          type: type,
+          docNo: document.getElementById("docNo").value.trim(),
+          fileNo: document.getElementById("fileNo").value.trim(),
+          date: document.getElementById("docDate").value,
+          deliveryDate: document.getElementById("deliveryDate").value,
+          custName: document.getElementById("custName").value.trim(),
+          custPhone: document.getElementById("custPhone").value.trim(),
+          custAddress: document.getElementById("custAddress").value.trim(),
+          status: document.getElementById("docStatus").value,
+          paymentTerm: document.getElementById("paymentTerm").value,
+          printType: document.getElementById("printType").value.trim(),
+          artworkLink: document.getElementById("artworkLink").value.trim(),
+          sizes: sizes,
+          notes: document.getElementById("docNotes").value.trim(),
+          items: items
+        };
+
+        if (id) {
+          var idx = docs.findIndex(function (d) { return d.id === id; });
+          if (idx !== -1) docs[idx] = payload;
+        } else {
+          docs.unshift(payload);
+        }
+
+        safeSaveDocs(docs);
+        window.closeModal("editorModal");
+        window.renderTable();
+        showToast(type + " berjaya disimpan!");
+      };
+
+      window.convertDoc = function (sourceId, targetType) {
+        var docs = safeGetDocs();
+        var src = docs.find(function (d) { return d.id === sourceId; });
+        if (!src) return;
+
+        var newNo = generateDocNumber(targetType, docs);
+        var cloned = JSON.parse(JSON.stringify(src));
+        cloned.id = "doc-" + Date.now();
+        cloned.type = targetType;
+        cloned.docNo = newNo;
+        cloned.fileNo = src.fileNo || ("FAIL-" + src.docNo);
+        cloned.date = todayISO();
+        cloned.status = targetType === "INVOICE" ? "Unpaid" : "New Job";
+
+        docs.unshift(cloned);
+        safeSaveDocs(docs);
+        window.renderTable();
+        showToast("Berjaya ditukar kepada " + targetType + " (" + newNo + ")");
+      };
+
+      window.deleteDoc = function (id) {
+        if (!confirm("Padam rekod dokumen ini?")) return;
+        var docs = safeGetDocs().filter(function (d) { return d.id !== id; });
+        safeSaveDocs(docs);
+        window.renderTable();
+        showToast("Dokumen telah dipadam.");
+      };
+
+      window.openPreview = function (id) {
+        var docs = safeGetDocs();
+        var doc = docs.find(function (d) { return d.id === id; });
+        if (!doc) return;
+        window.currentPreviewId = id;
+
+        document.getElementById("previewHeaderTitle").textContent = doc.type + " — " + doc.docNo;
+        var grandTotal = calcDocTotal(doc);
+        var amountWords = numberToMalayWords(grandTotal);
+
+        var itemsRowsHtml = (doc.items || []).map(function (it) {
+          var lineTotal = (parseFloat(it.price) || 0) * (parseFloat(it.qty) || 0);
+          var specsHtml = it.specs ? '<div style="margin-top:4px; color:#374151; white-space:pre-line;">' + escapeHtml(it.specs) + '</div>' : '';
+          return (
+            '<tr>' +
+              '<td><strong style="font-size:12px;">' + escapeHtml(it.title) + '</strong>' + specsHtml + '</td>' +
+              '<td style="text-align:right;">' + (doc.type === "JOBSHEET" ? "-" : formatMYR(it.price)) + '</td>' +
+              '<td style="text-align:center; font-weight:bold;">' + it.qty + '</td>' +
+              '<td style="text-align:right; font-weight:bold;">' + (doc.type === "JOBSHEET" ? "-" : formatMYR(lineTotal)) + '</td>' +
+            '</tr>'
+          );
+        }).join("");
+
+        var bottomSection = "";
+        if (doc.type === "JOBSHEET") {
+          var activeSizes = SIZES.filter(function (s) { return doc.sizes && doc.sizes[s] > 0; });
+          var sizeHtml = activeSizes.length
+            ? activeSizes.map(function (s) {
+                return '<span style="display:inline-block; border:1px solid #000; padding:4px 10px; margin:0 6px 6px 0; font-weight:bold;">' + s + ': ' + doc.sizes[s] + '</span>';
+              }).join("")
+            : '<span style="color:#4b5563;">Rujuk spesifikasi item di atas</span>';
+
+          bottomSection =
+            '<div style="margin-top:16px; border:1px solid #111827; padding:12px;">' +
+              '<div style="font-weight:bold; margin-bottom:6px; text-transform:uppercase;">Pecahan Saiz &amp; Spesifikasi Produksi</div>' +
+              '<div style="margin-bottom:8px;">' + sizeHtml + '</div>' +
+              '<div><strong>Jenis Cetakan:</strong> ' + escapeHtml(doc.printType || "-") + '</div>' +
+              '<div style="margin-top:4px;"><strong>Pautan Fail Artwork:</strong> ' + escapeHtml(doc.artworkLink || "-") + '</div>' +
+              (doc.notes ? '<div style="margin-top:4px;"><strong>Catatan Produksi:</strong> ' + escapeHtml(doc.notes) + '</div>' : '') +
+            '</div>' +
+            '<table class="a4-table" style="margin-top:44px;">' +
+              '<tr>' +
+                '<td style="width:50%; padding-right:24px;">' +
+                  '<div style="border-top:1px solid #000; padding-top:6px; font-weight:bold;">Semakan Pra-Cetak (Pre-Press)</div>' +
+                  '<div style="font-size:11px; color:#4b5563;">Nama &amp; Tarikh:</div>' +
+                '</td>' +
+                '<td style="width:50%; padding-left:24px;">' +
+                  '<div style="border-top:1px solid #000; padding-top:6px; font-weight:bold;">Pengesahan Produksi (Production)</div>' +
+                  '<div style="font-size:11px; color:#4b5563;">Nama &amp; Tarikh:</div>' +
+                '</td>' +
+              '</tr>' +
+            '</table>';
+        } else {
+          bottomSection =
+            '<div style="margin-top:12px; padding:8px 10px; background:#f3f4f6; border:1px solid #cbd5e1; font-weight:bold; font-size:11px;">' +
+              escapeHtml(amountWords) +
+            '</div>' +
+            (doc.notes ? '<div style="margin-top:10px; font-size:11px;"><strong>Catatan:</strong> ' + escapeHtml(doc.notes) + '</div>' : '') +
+            '<div style="margin-top:20px; border-top:1px solid #cbd5e1; padding-top:12px; font-size:11px; color:#1f2937;">' +
+              '<strong>Terms &amp; Conditions:</strong>' +
+              '<ol style="margin:6px 0 0 18px; padding:0; line-height:1.55;">' +
+                '<li>If there are any discrepancies with the above-mentioned items, please notify us within seven (7) days for alteration or replacement.</li>' +
+                '<li>Payments (cash or online transfer) are to be made to our account:<br><strong>Maybank: 5160 1544 4576 (Anwars Studio)</strong></li>' +
+                '<li>Goods sold and delivered are not refundable.</li>' +
+              '</ol>' +
+            '</div>';
+        }
+
+        var footerTotalsHtml = doc.type === "JOBSHEET" ? "" :
+          '<tfoot>' +
+            '<tr>' +
+              '<td colspan="3" style="text-align:right; font-weight:bold; font-size:13px; background:#f9fafb;">GRAND TOTAL</td>' +
+              '<td style="text-align:right; font-weight:bold; font-size:14px; background:#f9fafb;">RM' + formatMYR(grandTotal) + '</td>' +
+            '</tr>' +
+          '</tfoot>';
+
+        document.getElementById("a4SheetContent").innerHTML =
+          '<table class="a4-table" style="border-bottom:2px solid #111827; padding-bottom:14px; margin-bottom:16px;">' +
+            '<tr>' +
+              '<td style="width:62%; vertical-align:top;">' +
+                '<div style="font-size:24px; font-weight:800; letter-spacing:0.5px; text-transform:lowercase; margin-bottom:4px;">anwars studio</div>' +
+                '<div style="font-size:11px; color:#1f2937;">A-1-023-A, Jalan LP 7/3, Taman Lestari Perdana,<br>43300 Seri Kembangan, Selangor</div>' +
+                '<div style="font-size:11px; color:#1f2937; margin-top:3px;"><strong>Production Outlet:</strong> A-1-023-A, Jalan LP 7/3, Taman Lestari Perdana, 43300 Seri Kembangan, Selangor</div>' +
+                '<div style="font-size:11px; color:#1f2937; margin-top:3px;">Mobile: +60 18-3458687 &nbsp;|&nbsp; E-mail: anwarsstudio@outlook.com</div>' +
+              '</td>' +
+              '<td style="width:38%; vertical-align:top; text-align:right;">' +
+                '<div style="display:inline-block; background:#111827; color:#ffffff; padding:6px 16px; font-size:16px; font-weight:bold; letter-spacing:1px; margin-bottom:8px;">' + doc.type + '</div>' +
+                '<div style="font-size:12px;"><strong>NO:</strong> ' + escapeHtml(doc.docNo) + '</div>' +
+                '<div style="font-size:11px; color:#374151;"><strong>File No:</strong> ' + escapeHtml(doc.fileNo) + '</div>' +
+                '<div style="font-size:12px; margin-top:4px;"><strong>Date:</strong> ' + formatDateDisplay(doc.date) + '</div>' +
+                '<div style="font-size:12px;"><strong>Delivery Date:</strong> ' + formatDateDisplay(doc.deliveryDate) + '</div>' +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<table class="a4-table" style="margin-bottom:12px;">' +
+            '<tr>' +
+              '<td style="width:62%; vertical-align:top; padding-right:16px;">' +
+                '<div style="font-size:11px; font-weight:bold; text-transform:uppercase; color:#4b5563;">Customer (Name &amp; Address):</div>' +
+                '<div style="font-size:13px; font-weight:bold; margin-top:3px;">' + escapeHtml(doc.custName) + '</div>' +
+                '<div style="font-size:11px; white-space:pre-line; margin-top:2px;">' + escapeHtml(doc.custAddress || "-") + '</div>' +
+                (doc.custPhone ? '<div style="font-size:11px; margin-top:3px;">Tel: ' + escapeHtml(doc.custPhone) + '</div>' : '') +
+              '</td>' +
+              '<td style="width:38%; vertical-align:bottom; text-align:right;">' +
+                (doc.type !== "JOBSHEET"
+                  ? '<div style="display:inline-block; border:1.5px solid #111827; padding:6px 10px; font-size:11px; font-weight:bold;">' + escapeHtml(doc.paymentTerm) + '</div>'
+                  : '<div style="display:inline-block; border:1.5px solid #111827; padding:6px 10px; font-size:11px; font-weight:bold;">STATUS: ' + escapeHtml(doc.status.toUpperCase()) + '</div>') +
+              '</td>' +
+            '</tr>' +
+          '</table>' +
+
+          '<table class="a4-items-table">' +
+            '<thead>' +
+              '<tr>' +
+                '<th style="width:52%; text-align:left;">Item Description</th>' +
+                '<th style="width:16%; text-align:right;">Price per unit (RM)</th>' +
+                '<th style="width:12%; text-align:center;">Qty</th>' +
+                '<th style="width:20%; text-align:right;">Total Price (RM)</th>' +
+              '</tr>' +
+            '</thead>' +
+            '<tbody>' + itemsRowsHtml + '</tbody>' +
+            footerTotalsHtml +
+          '</table>' +
+
+          bottomSection +
+
+          '<div style="margin-top:26px; text-align:center; font-size:11px; font-weight:bold; color:#374151;">Thank you for your business!</div>';
+
+        document.getElementById("previewModal").classList.add("open");
+      };
+
+      window.printA4 = function () {
+        window.print();
+      };
+
+      function buildShareMessage(doc) {
+        var total = calcDocTotal(doc);
+        var itemsText = (doc.items || []).map(function (it, idx) {
+          return (idx + 1) + ". " + it.title + " (" + it.qty + " unit x RM" + formatMYR(it.price) + ")";
+        }).join("
+");
+
+        return (
+          "*ANWARS STUDIO — " + doc.type + "*
+" +
+          "No. Dokumen: *" + doc.docNo + "*
+" +
+          "Pelanggan: " + doc.custName + "
+" +
+          "Tarikh: " + formatDateDisplay(doc.date) + "
+" +
+          "Tarikh Hantar: " + formatDateDisplay(doc.deliveryDate) + "
+
+" +
+          "*Butiran Tempahan:*
+" + itemsText + "
+
+" +
+          (doc.type !== "JOBSHEET"
+            ? "*JUMLAH KESELURUHAN: RM" + formatMYR(total) + "*
+" +
+              "Syarat: " + doc.paymentTerm + "
+" +
+              "Akaun Maybank: 5160 1544 4576 (Anwars Studio)
+
+"
+            : "") +
+          "Hubungi kami: +60 18-3458687 | anwarsstudio@outlook.com"
+        );
+      }
+
+      window.openShareModal = function (id) {
+        var docs = safeGetDocs();
+        var doc = docs.find(function (d) { return d.id === id; });
+        if (!doc) return;
+        window.currentShareDocId = id;
+
+        var text = buildShareMessage(doc);
+        document.getElementById("sharePreviewText").value = text;
+
+        var cleanPhone = (doc.custPhone || "").replace(/[^0-9]/g, "");
+        if (cleanPhone.indexOf("0") === 0) cleanPhone = "6" + cleanPhone;
+        var waUrl = cleanPhone
+          ? "https://wa.me/" + cleanPhone + "?text=" + encodeURIComponent(text)
+          : "https://wa.me/?text=" + encodeURIComponent(text);
+
+        var mailUrl = "mailto:?subject=" + encodeURIComponent("Anwars Studio - " + doc.type + " " + doc.docNo) +
+          "&body=" + encodeURIComponent(text);
+
+        document.getElementById("waDirectLink").setAttribute("href", waUrl);
+        document.getElementById("mailDirectLink").setAttribute("href", mailUrl);
+        document.getElementById("shareModal").classList.add("open");
+      };
+
+      window.triggerIOSNativeShare = function () {
+        var docs = safeGetDocs();
+        var doc = docs.find(function (d) { return d.id === window.currentShareDocId; });
+        if (!doc) return;
+        var text = buildShareMessage(doc);
+
+        if (navigator.share) {
+          navigator.share({
+            title: "Anwars Studio - " + doc.docNo,
+            text: text
+          }).catch(function () {});
+        } else {
+          window.copyShareText();
+          showToast("Pelayar ini tidak menyokong Native Share; teks telah disalin.");
+        }
+      };
+
+      window.copyShareText = function () {
+        var ta = document.getElementById("sharePreviewText");
+        ta.select();
+        ta.setSelectionRange(0, 99999);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(ta.value).then(function () {
+            showToast("Teks dokumen berjaya disalin!");
+          }).catch(function () {
+            document.execCommand("copy");
+            showToast("Teks dokumen berjaya disalin!");
+          });
+        } else {
+          document.execCommand("copy");
+          showToast("Teks dokumen berjaya disalin!");
+        }
+      };
+
+      window.closeModal = function (modalId) {
+        document.getElementById(modalId).classList.remove("open");
+      };
+
+      window.exportBackupJSON = function () {
+        var docs = safeGetDocs();
+        var blob = new Blob([JSON.stringify(docs, null, 2)], { type: "application/json" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "anwars-studio-backup-" + todayISO() + ".json";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast("Fail backup JSON dimuat turun.");
+      };
+
+      window.resetSampleData = function () {
+        if (!confirm("Set semula senarai kepada data contoh asal Anwars Studio?")) return;
+        safeSaveDocs(JSON.parse(JSON.stringify(SAMPLE_DOCS)));
+        window.renderTable();
+        showToast("Data contoh telah ditetapkan semula.");
+      };
+
+      // Mulakan paparan awal
+      window.renderTable();
+    })();
+  </script>
+</body>
+</html>
