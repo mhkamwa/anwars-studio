@@ -714,6 +714,7 @@
 
   <script>
     (function () {
+      var NL = String.fromCharCode(10);
       var STORAGE_KEY = "anwars_studio_docs_v1";
       var SIZES = ["XS", "S", "M", "L", "XL", "2XL", "3XL", "4XL", "5XL", "7XL"];
       var activeFilter = "ALL";
@@ -740,9 +741,7 @@
           items: [
             {
               title: "ROLL UP BUNTING",
-              specs: "76cm x 200cm
-Synthetic Paper UV printing
-Aluminium Case",
+              specs: "76cm x 200cm" + NL + "Synthetic Paper UV printing" + NL + "Aluminium Case",
               price: 165.00,
               qty: 29
             }
@@ -767,8 +766,7 @@ Aluminium Case",
           items: [
             {
               title: "MH01 PREMIUM POLO LUXEBLEND",
-              specs: "Navy Blue | Cetakan Sublimasi Penuh
-Saiz XS - 7XL",
+              specs: "Navy Blue | Cetakan Sublimasi Penuh" + NL + "Saiz XS - 7XL",
               price: 39.90,
               qty: 50
             }
@@ -865,7 +863,6 @@ Saiz XS - 7XL",
         return prefix + dateCompact + "-" + String(count).padStart(3, "0");
       }
 
-      // Penukaran Angka kepada Perkataan Bahasa Melayu
       function numberToMalayWords(amount) {
         var num = Math.round((parseFloat(amount) || 0) * 100);
         var ringgit = Math.floor(num / 100);
@@ -1149,7 +1146,6 @@ Saiz XS - 7XL",
         document.getElementById("docType").value = doc.type;
         document.getElementById("docNo").value = doc.docNo;
         document.getElementById("fileNo").value = doc.fileNo || ("FAIL-" + doc.docNo);
-        // Kemas kini tarikh semakan kepada tarikh semasa
         document.getElementById("docDate").value = todayISO();
         document.getElementById("deliveryDate").value = doc.deliveryDate || "";
         document.getElementById("custName").value = doc.custName || "";
@@ -1395,33 +1391,19 @@ Saiz XS - 7XL",
         var total = calcDocTotal(doc);
         var itemsText = (doc.items || []).map(function (it, idx) {
           return (idx + 1) + ". " + it.title + " (" + it.qty + " unit x RM" + formatMYR(it.price) + ")";
-        }).join("
-");
+        }).join(NL);
 
         return (
-          "*ANWARS STUDIO — " + doc.type + "*
-" +
-          "No. Dokumen: *" + doc.docNo + "*
-" +
-          "Pelanggan: " + doc.custName + "
-" +
-          "Tarikh: " + formatDateDisplay(doc.date) + "
-" +
-          "Tarikh Hantar: " + formatDateDisplay(doc.deliveryDate) + "
-
-" +
-          "*Butiran Tempahan:*
-" + itemsText + "
-
-" +
+          "*ANWARS STUDIO — " + doc.type + "*" + NL +
+          "No. Dokumen: *" + doc.docNo + "*" + NL +
+          "Pelanggan: " + doc.custName + NL +
+          "Tarikh: " + formatDateDisplay(doc.date) + NL +
+          "Tarikh Hantar: " + formatDateDisplay(doc.deliveryDate) + NL + NL +
+          "*Butiran Tempahan:*" + NL + itemsText + NL + NL +
           (doc.type !== "JOBSHEET"
-            ? "*JUMLAH KESELURUHAN: RM" + formatMYR(total) + "*
-" +
-              "Syarat: " + doc.paymentTerm + "
-" +
-              "Akaun Maybank: 5160 1544 4576 (Anwars Studio)
-
-"
+            ? "*JUMLAH KESELURUHAN: RM" + formatMYR(total) + "*" + NL +
+              "Syarat: " + doc.paymentTerm + NL +
+              "Akaun Maybank: 5160 1544 4576 (Anwars Studio)" + NL + NL
             : "") +
           "Hubungi kami: +60 18-3458687 | anwarsstudio@outlook.com"
         );
@@ -1509,7 +1491,6 @@ Saiz XS - 7XL",
         showToast("Data contoh telah ditetapkan semula.");
       };
 
-      // Mulakan paparan awal
       window.renderTable();
     })();
   </script>
