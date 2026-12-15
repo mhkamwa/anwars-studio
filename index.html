@@ -819,9 +819,7 @@
         window._memDocs = docs;
         try {
           localStorage.setItem(STORAGE_KEY, JSON.stringify(docs));
-        } catch (e) {
-          // Safari Private Browsing fallback
-        }
+        } catch (e) {}
       }
 
       function showToast(msg) {
@@ -983,11 +981,12 @@
         tbody.innerHTML = filtered.map(function (d) {
           var badgeClass = d.type === "QUOTATION" ? "badge-qt" : d.type === "INVOICE" ? "badge-inv" : "badge-js";
           var total = calcDocTotal(d);
+          var safeId = escapeHtml(d.id);
           var convertBtn = "";
           if (d.type === "QUOTATION") {
-            convertBtn = '<button type="button" class="btn-green btn-sm" onclick="window.convertDoc('' + d.id + '', 'INVOICE')">Ke Invoice</button>';
+            convertBtn = '<button type="button" class="btn-green btn-sm" data-action="convert-inv" data-id="' + safeId + '">Ke Invoice</button>';
           } else if (d.type === "INVOICE") {
-            convertBtn = '<button type="button" class="btn-amber btn-sm" onclick="window.convertDoc('' + d.id + '', 'JOBSHEET')">Ke Jobsheet</button>';
+            convertBtn = '<button type="button" class="btn-amber btn-sm" data-action="convert-js" data-id="' + safeId + '">Ke Jobsheet</button>';
           }
 
           return (
@@ -1000,17 +999,30 @@
               '<td><span class="badge badge-status">' + escapeHtml(d.status) + '</span></td>' +
               '<td>' +
                 '<div class="row-actions">' +
-                  '<button type="button" class="btn-primary btn-sm" onclick="window.openPreview('' + d.id + '')">A4 / PDF</button>' +
-                  '<button type="button" class="btn-outline btn-sm" onclick="window.openShareModal('' + d.id + '')">Kongsi</button>' +
+                  '<button type="button" class="btn-primary btn-sm" data-action="preview" data-id="' + safeId + '">A4 / PDF</button>' +
+                  '<button type="button" class="btn-outline btn-sm" data-action="share" data-id="' + safeId + '">Kongsi</button>' +
                   convertBtn +
-                  '<button type="button" class="btn-outline btn-sm" onclick="window.openEditModal('' + d.id + '')">Sunting</button>' +
-                  '<button type="button" class="btn-danger btn-sm" onclick="window.deleteDoc('' + d.id + '')">Padam</button>' +
+                  '<button type="button" class="btn-outline btn-sm" data-action="edit" data-id="' + safeId + '">Sunting</button>' +
+                  '<button type="button" class="btn-danger btn-sm" data-action="delete" data-id="' + safeId + '">Padam</button>' +
                 '</div>' +
               '</td>' +
             '</tr>'
           );
         }).join("");
       };
+
+      document.getElementById("docTableBody").addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-action]");
+        if (!btn) return;
+        var action = btn.getAttribute("data-action");
+        var id = btn.getAttribute("data-id");
+        if (action === "preview") window.openPreview(id);
+        else if (action === "share") window.openShareModal(id);
+        else if (action === "convert-inv") window.convertDoc(id, "INVOICE");
+        else if (action === "convert-js") window.convertDoc(id, "JOBSHEET");
+        else if (action === "edit") window.openEditModal(id);
+        else if (action === "delete") window.deleteDoc(id);
+      });
 
       function populateStatusOptions(type, selected) {
         var sel = document.getElementById("docStatus");
