@@ -16,7 +16,6 @@
     --text: #1e293b;
     --muted: #64748b;
     --success: #059669;
-    --warning: #d97706;
   }
 
   * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
@@ -233,6 +232,9 @@
     gap: 20px;
     margin-bottom: 20px;
   }
+  .client-and-payment.single-col {
+    grid-template-columns: 1fr;
+  }
   .info-box {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
@@ -277,13 +279,14 @@
     display: flex;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 20px;
+    gap: 24px;
     margin-top: 6px;
   }
-  .notes-box { flex: 1; font-size: 0.82rem; color: #475569; }
-  .notes-box strong { color: #0f172a; display: block; margin-bottom: 4px; }
+  .notes-box { flex: 1; font-size: 0.8rem; color: #475569; line-height: 1.5; }
+  .notes-box strong { color: #0f172a; display: block; margin-bottom: 4px; font-size: 0.85rem; }
+  #prev-notes { white-space: pre-line; }
 
-  .totals-table { width: 290px; border-collapse: collapse; font-size: 0.9rem; }
+  .totals-table { width: 290px; border-collapse: collapse; font-size: 0.9rem; flex-shrink: 0; }
   .totals-table td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }
   .totals-table td:last-child { text-align: right; font-weight: 600; }
   .totals-table tr.grand-total td {
@@ -354,7 +357,7 @@
         <input type="date" id="docDate" onchange="renderPreview()">
       </div>
       <div class="form-group full" id="ref-group">
-        <label>No. Rujukan Invois / Sebut Harga</label>
+        <label id="lbl-ref-no">No. Rujukan Invois / Sebut Harga</label>
         <input type="text" id="refNo" value="INV-2026-001" placeholder="Contoh: INV-2026-001" oninput="renderPreview()">
       </div>
     </div>
@@ -379,7 +382,7 @@
       </div>
     </div>
 
-    <!-- BAHAGIAN KHUSUS RESIT (MENGGANTIKAN JOBSHEET) -->
+    <!-- BAHAGIAN KHUSUS RESIT -->
     <div id="receipt-controls">
       <div class="section-title">3. Butiran Pembayaran (Resit)</div>
       <div class="form-grid">
@@ -415,9 +418,9 @@
     <div id="items-editor-list"></div>
     <button type="button" class="btn-add" onclick="addItem()">+ Tambah Baris Item</button>
 
-    <div class="section-title">5. Nota & Terma</div>
+    <div class="section-title">5. Terma & Syarat / Catatan</div>
     <div class="form-group">
-      <textarea id="docNotes" rows="2" oninput="renderPreview()">Terima kasih atas urus niaga bersama Anwars Studio. Resit ini dijana secara komputer dan sah tanpa tandatangan.</textarea>
+      <textarea id="docNotes" rows="5" oninput="handleNotesEdit()"></textarea>
     </div>
 
     <div class="actions">
@@ -450,7 +453,7 @@
                 <td id="prev-doc-date">25/12/2026</td>
               </tr>
               <tr id="prev-ref-row">
-                <td>Rujukan:</td>
+                <td id="prev-ref-label">Rujukan:</td>
                 <td id="prev-ref-no">INV-2026-001</td>
               </tr>
             </table>
@@ -458,7 +461,7 @@
         </div>
 
         <!-- Pelanggan & Transaksi -->
-        <div class="client-and-payment">
+        <div class="client-and-payment" id="client-payment-grid">
           <div class="info-box">
             <h4 id="prev-client-heading">Diterima Daripada</h4>
             <p><strong id="prev-client-name">Kelab Sukan & Rekreasi Seri Kembangan</strong></p>
@@ -489,10 +492,10 @@
           <tbody id="prev-items-body"></tbody>
         </table>
 
-        <!-- Ringkasan Jumlah -->
+        <!-- Ringkasan Jumlah & Terma -->
         <div class="summary-section">
           <div class="notes-box">
-            <strong>Nota / Catatan:</strong>
+            <strong id="prev-notes-heading">Catatan / Pengesahan:</strong>
             <div id="prev-notes"></div>
           </div>
 
@@ -524,6 +527,13 @@
 <script>
   let currentType = 'RECEIPT';
 
+  // Terma & Syarat berasingan bagi setiap jenis dokumen
+  const termsByDocType = {
+    QUOTATION: `1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit sebanyak 50% diperlukan bagi mengesahkan tempahan dan memulakan kerja reka bentuk / percetakan.\n3. Tempoh siap kerja adalah 7 – 14 hari bekerja selepas pengesahan artwork akhir dan penerimaan deposit.\n4. Sebarang pindaan selepas kelulusan artwork akhir adalah tertakluk kepada caj tambahan.`,
+    INVOICE: `1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan barangan dibuat.\n2. Pembayaran boleh dibuat melalui Online Transfer / DuitNow QR / ToyyibPay atas nama ANWARS STUDIO.\n3. Sila kemukakan resit / bukti pembayaran kepada pihak kami (012-2445018 / anwarsstudio@outlook.com) untuk tujuan pengesahan.\n4. Barangan yang telah ditempah khas (custom) tidak boleh dipulangkan selepas proses pengeluaran bermula.`,
+    RECEIPT: `Terima kasih atas urus niaga bersama Anwars Studio.\nResit rasmi ini dijana secara digital dan sah sebagai bukti penerimaan bayaran tanpa memerlukan tandatangan.`
+  };
+
   let items = [
     { desc: 'Custom Sublimation Jersey (Short Sleeve - Microfiber Eyelet)', qty: 20, price: 45.00 },
     { desc: 'Caj Reka Bentuk & Susun Atur (Design Fee)', qty: 1, price: 50.00 }
@@ -535,6 +545,7 @@
       noLabel: 'No. Sebut Harga:',
       inputLabel: 'No. Quotation',
       clientHeading: 'Kepada (Sebut Harga Untuk)',
+      notesHeading: 'Terma & Syarat:',
       prefix: 'QTN'
     },
     INVOICE: {
@@ -542,19 +553,24 @@
       noLabel: 'No. Invois:',
       inputLabel: 'No. Invoice',
       clientHeading: 'Bil Kepada',
-      prefix: 'INV'
+      notesHeading: 'Terma & Syarat Pembayaran:',
+      prefix: 'INV',
+      refInputLabel: 'No. Rujukan Quotation',
+      refPrevLabel: 'No. Quotation:'
     },
     RECEIPT: {
       title: 'OFFICIAL RECEIPT',
       noLabel: 'No. Resit:',
       inputLabel: 'No. Resit',
       clientHeading: 'Diterima Daripada',
-      prefix: 'REC'
+      notesHeading: 'Catatan / Pengesahan:',
+      prefix: 'REC',
+      refInputLabel: 'No. Rujukan Invois / Sebut Harga',
+      refPrevLabel: 'Rujukan Invois:'
     }
   };
 
   function init() {
-    // Tetapkan tarikh hari ini secara automatik mengikut tarikh semasa/semakan
     const today = new Date().toISOString().split('T')[0];
     document.getElementById('docDate').value = today;
     renderItemsEditor();
@@ -572,21 +588,37 @@
     document.getElementById('prev-doc-title').textContent = cfg.title;
     document.getElementById('prev-no-label').textContent = cfg.noLabel;
     document.getElementById('prev-client-heading').textContent = cfg.clientHeading;
+    document.getElementById('prev-notes-heading').textContent = cfg.notesHeading;
 
-    // Kemas kini prefix nombor dokumen secara automatik jika masih guna format standard
+    // Muatkan Terma & Syarat khusus bagi dokumen yang dipilih
+    document.getElementById('docNotes').value = termsByDocType[type];
+
+    // Kemas kini prefix nombor dokumen secara automatik
     const currentNo = document.getElementById('docNo').value;
     const replacedNo = currentNo.replace(/^(QTN|INV|REC|JS)-/, cfg.prefix + '-');
     document.getElementById('docNo').value = replacedNo;
 
-    // Papar / sembunyikan kawalan khusus Resit
+    // Papar / sembunyikan kawalan khusus Resit & Rujukan
     const isReceipt = type === 'RECEIPT';
     document.getElementById('receipt-controls').classList.toggle('hidden', !isReceipt);
     document.getElementById('prev-payment-box').classList.toggle('hidden', !isReceipt);
+    document.getElementById('client-payment-grid').classList.toggle('single-col', !isReceipt);
     document.getElementById('prev-paid-row').classList.toggle('hidden', !isReceipt);
     document.getElementById('prev-balance-row').classList.toggle('hidden', !isReceipt);
+
     document.getElementById('ref-group').classList.toggle('hidden', type === 'QUOTATION');
     document.getElementById('prev-ref-row').classList.toggle('hidden', type === 'QUOTATION');
 
+    if (cfg.refInputLabel) {
+      document.getElementById('lbl-ref-no').textContent = cfg.refInputLabel;
+      document.getElementById('prev-ref-label').textContent = cfg.refPrevLabel;
+    }
+
+    renderPreview();
+  }
+
+  function handleNotesEdit() {
+    termsByDocType[currentType] = document.getElementById('docNotes').value;
     renderPreview();
   }
 
@@ -668,7 +700,6 @@
     document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value;
     document.getElementById('prev-client-phone').textContent = 'Tel: ' + document.getElementById('clientPhone').value;
 
-    // Render jadual item dinamik
     const tbody = document.getElementById('prev-items-body');
     tbody.innerHTML = '';
     let grandTotal = 0;
@@ -690,7 +721,6 @@
 
     document.getElementById('prev-total').textContent = formatRM(grandTotal);
 
-    // Maklumat khusus Resit
     if (currentType === 'RECEIPT') {
       const payMethod = document.getElementById('paymentMethod').value;
       const payStatus = document.getElementById('paymentStatus').value;
@@ -718,7 +748,6 @@
 
   function downloadPDF() {
     const docNo = document.getElementById('docNo').value.trim() || 'REC-2026-001';
-    // Nama fail PDF sepadan tepat dengan nombor dokumen
     const filename = `${docNo.replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf`;
     const element = document.getElementById('document-preview');
 
