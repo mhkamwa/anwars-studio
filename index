@@ -1,0 +1,2033 @@
+Berikut ialah kod HTML lengkap (index.html) yang telah dikemas kini dengan semua ciri baharu yang anda perlukan, sambil mengekalkan paparan responsif Safari Mobile, logo rasmi Anwars Studio (003126972-T), format running number harian (QUOYYYYMMDD-xxx, INVYYYYMMDD-xxx, REYYYYMMDD-xxx), dan penjanaan PDF saiz A4 penuh:
+Ciri Baharu Yang Ditambah:
+ * Dashboard Senarai Dokumen (3. Dashboard):
+   * Menyimpan semua Quotation, Invoice, dan Receipt yang telah dijana/disimpan secara automatik dalam storan pelayar (localStorage).
+   * Dilengkapi ringkasan statistik jumlah dokumen dan nilai keseluruhan, penapis jenis dokumen (All, Quotation, Invoice, Receipt), serta carian pantas mengikut nombor dokumen atau nama pelanggan.
+   * Butang Open / Edit untuk membuka semula mana-mana dokumen yang telah dicipta, dan Delete untuk memadam rekod.
+ * Aliran Terus (Link) Quotation → Invoice → Receipt:
+   * Di dalam Dashboard, setiap kad Quotation mempunyai butang → Create Invoice yang akan menyalin semua maklumat pelanggan, senarai item, dan memasukkan nombor Quotation tersebut ke medan Quotation Reference No. pada Invoice baharu secara automatik.
+   * Setiap kad Invoice pula mempunyai butang → Create Receipt yang memindahkan butiran pelanggan, item, jumlah bayaran, dan nombor rujukan Invoice terus ke borang Receipt.
+ * Butang Share PDF File (Safari iOS Native Share):
+   * Butang Share PDF menjana fail PDF saiz A4 (210mm × 297mm) dan membuka menu perkongsian natif iOS (navigator.share dengan File) supaya anda boleh terus menghantar fail PDF tersebut ke WhatsApp, AirDrop, atau Files. Jika pelayar tidak menyokong perkongsian fail terus, ia akan memuat turun fail PDF secara automatik.
+ * Ringkasan Teks WhatsApp & Butang Copy:
+   * Di bawah pratonton A4 (dan pada tab Preview), terdapat kotak WhatsApp Message Summary yang dijana secara automatik mengikut dokumen semasa (lengkap dengan nombor rujukan, tarikh, butiran pelanggan, senarai item, jumlah bayaran, serta nombor akaun Maybank Anwars Studio bagi Quotation/Invoice).
+   * Dilengkapi butang Copy Summary (salin satu klik) dan Open WhatsApp (terus membuka WhatsApp pelanggan dengan mesej tersebut sedia diisi).
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Anwars Studio — Document Generator & Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+  :root {
+    --primary: #0f172a;
+    --accent: #2563eb;
+    --accent-hover: #1d4ed8;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #1e293b;
+    --muted: #64748b;
+    --success: #059669;
+    --whatsapp: #16a34a;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    width: 100%;
+    overflow-x: hidden;
+    -webkit-text-size-adjust: 100%;
+    background: var(--primary);
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Sticky Mobile-Friendly App Header */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--primary);
+    color: #fff;
+    padding: calc(10px + var(--safe-top)) 14px 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+
+  .header-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .brand-title h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .brand-title span {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* iOS Segmented Control Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: rgba(255, 255, 255, 0.12);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    color: #cbd5e1;
+    padding: 8px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 0.85rem;
+    min-height: 36px;
+    transition: all 0.18s ease;
+    touch-action: manipulation;
+  }
+  .tab-btn.active {
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
+  }
+
+  /* View Switcher Bar (Form vs Preview vs Dashboard) */
+  .view-nav-bar {
+    background: #e2e8f0;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .view-nav-inner {
+    max-width: 1380px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: #cbd5e1;
+    padding: 3px;
+    border-radius: 10px;
+    gap: 4px;
+  }
+  .view-switch-btn {
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.82rem;
+    padding: 8px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+  .view-switch-btn.active {
+    background: #ffffff;
+    color: var(--accent);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+  .badge-count {
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.7rem;
+    padding: 1px 6px;
+    border-radius: 999px;
+  }
+  .view-switch-btn.active .badge-count {
+    background: var(--accent);
+  }
+
+  /* Main Layout Container */
+  .container {
+    width: 100%;
+    max-width: 1380px;
+    margin: 14px auto;
+    padding: 0 12px calc(24px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: 430px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* Editor Card */
+  .editor-card {
+    width: 100%;
+    min-width: 0;
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+    border: 1px solid var(--border);
+  }
+
+  .section-title {
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--muted);
+    margin: 18px 0 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #e2e8f0;
+    font-weight: 700;
+  }
+  .section-title:first-child { margin-top: 2px; }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .form-group {
+    margin-bottom: 10px;
+    min-width: 0;
+  }
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #334155;
+  }
+
+  /* iOS Safari Native Input Normalization */
+  input, select, textarea {
+    display: block;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 16px;
+    line-height: 1.3;
+    background: #fff;
+    color: var(--text);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  textarea {
+    height: auto;
+    min-height: 68px;
+    resize: vertical;
+  }
+
+  select {
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+    background-size: 16px;
+    padding-right: 36px;
+  }
+
+  input[type="date"] {
+    display: flex;
+    align-items: center;
+  }
+
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.16);
+  }
+
+  /* Running Number Row */
+  .docno-row {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    width: 100%;
+  }
+  .docno-row input {
+    flex: 1;
+    min-width: 0;
+  }
+  .btn-next-no {
+    flex-shrink: 0;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 0 14px;
+    height: 44px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-next-no:active {
+    background: #dbeafe;
+  }
+
+  /* Dynamic Items List in Editor */
+  .item-row-editor {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 12px;
+    margin-bottom: 10px;
+  }
+  .item-row-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: #475569;
+  }
+  .item-row-grid {
+    display: grid;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
+    margin-top: 8px;
+  }
+  .btn-remove {
+    background: #fee2e2;
+    color: #dc2626;
+    border: none;
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    font-weight: 600;
+    touch-action: manipulation;
+  }
+  .btn-add {
+    width: 100%;
+    height: 44px;
+    background: #eff6ff;
+    color: var(--accent);
+    border: 1.5px dashed var(--accent);
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.92rem;
+    cursor: pointer;
+    margin-top: 4px;
+    touch-action: manipulation;
+  }
+  .btn-add:active { background: #dbeafe; }
+
+  /* Action Buttons */
+  .actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 16px;
+  }
+  .actions .full-span {
+    grid-column: 1 / -1;
+  }
+  .btn-primary, .btn-secondary, .btn-share, .btn-save {
+    height: 46px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.9rem;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+  }
+  .btn-primary:active { background: var(--accent-hover); }
+  .btn-share {
+    background: var(--whatsapp);
+    color: #fff;
+  }
+  .btn-share:active { background: #15803d; }
+  .btn-save {
+    background: #f1f5f9;
+    color: var(--primary);
+    border: 1px solid var(--border);
+  }
+  .btn-secondary {
+    background: var(--primary);
+    color: #fff;
+  }
+
+  /* Preview Column */
+  .preview-column {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .preview-label-bar {
+    font-size: 0.76rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--muted);
+    margin: 0 0 8px;
+    text-align: center;
+  }
+
+  /* A4 Preview Wrapper */
+  .preview-wrapper {
+    width: 100%;
+    background: #cbd5e1;
+    padding: 14px;
+    border-radius: 14px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+  }
+
+  .preview-scaler {
+    width: 794px;
+    transform-origin: top left;
+    flex-shrink: 0;
+  }
+
+  /* Printable A4 Sheet (Exact 210mm x 297mm -> 794px x 1122px) */
+  #document-preview {
+    width: 794px;
+    min-height: 1120px;
+    background: #ffffff;
+    padding: 58px 64px 50px;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+    color: #0f172a;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .doc-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    border-bottom: 2px solid #0f172a;
+    padding-bottom: 14px;
+    margin-bottom: 18px;
+    gap: 16px;
+  }
+  .company-brand {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+  #prev-logo {
+    width: 265px;
+    max-width: 100%;
+    height: auto;
+    object-fit: contain;
+    display: block;
+    margin-bottom: 2px;
+  }
+  .company-info p { margin: 2px 0; font-size: 0.85rem; color: #475569; }
+  .doc-badge { text-align: right; flex-shrink: 0; }
+  .doc-badge h1 {
+    margin: 0 0 6px;
+    font-size: 1.65rem;
+    letter-spacing: 1px;
+    color: var(--accent);
+    text-transform: uppercase;
+  }
+  .doc-meta-table { font-size: 0.85rem; margin-left: auto; border-collapse: collapse; }
+  .doc-meta-table td { padding: 2px 0 2px 12px; text-align: right; }
+  .doc-meta-table td:first-child { color: #64748b; font-weight: 600; }
+
+  .client-and-payment {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  .info-box {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .info-box h4 {
+    margin: 0 0 6px;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: #64748b;
+  }
+  .info-box p { margin: 3px 0; font-size: 0.88rem; line-height: 1.4; }
+
+  /* Items Table */
+  .items-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-bottom: 18px;
+    font-size: 0.88rem;
+  }
+  .items-table th {
+    background: #0f172a;
+    color: #ffffff;
+    text-align: left;
+    padding: 9px 10px;
+    font-weight: 600;
+    font-size: 0.82rem;
+  }
+  .items-table th.num, .items-table td.num { text-align: right; }
+  .items-table th.center, .items-table td.center { text-align: center; }
+  .items-table td {
+    padding: 9px 10px;
+    border-bottom: 1px solid #e2e8f0;
+    vertical-align: top;
+  }
+  .items-table tbody tr:nth-child(even) { background: #f8fafc; }
+
+  /* Summary Totals */
+  .summary-section {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    margin-top: 6px;
+  }
+  .notes-box { flex: 1; font-size: 0.8rem; color: #475569; line-height: 1.5; }
+  .notes-box strong { color: #0f172a; display: block; margin-bottom: 4px; font-size: 0.85rem; }
+  #prev-notes { white-space: pre-line; }
+
+  .totals-table { width: 290px; border-collapse: collapse; font-size: 0.9rem; flex-shrink: 0; }
+  .totals-table td { padding: 6px 10px; border-bottom: 1px solid #e2e8f0; }
+  .totals-table td:last-child { text-align: right; font-weight: 600; }
+  .totals-table tr.grand-total td {
+    background: #0f172a;
+    color: #fff;
+    font-weight: 700;
+    font-size: 0.98rem;
+    border: none;
+  }
+  .totals-table tr.paid-row td { color: var(--success); font-weight: 700; }
+  .totals-table tr.balance-row td { color: #dc2626; font-weight: 700; }
+
+  .status-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.4px;
+  }
+  .status-paid { background: #dcfce7; color: #166534; }
+  .status-partial { background: #fef3c7; color: #92400e; }
+
+  .doc-footer {
+    border-top: 1px solid #cbd5e1;
+    padding-top: 10px;
+    margin-top: 24px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: #64748b;
+  }
+
+  /* WhatsApp Copy Summary Card */
+  .wa-summary-card {
+    background: #ffffff;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    margin-top: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+  }
+  .wa-summary-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .wa-summary-header h3 {
+    margin: 0;
+    font-size: 0.88rem;
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .wa-textarea {
+    width: 100%;
+    min-height: 155px;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", monospace;
+    font-size: 0.85rem !important;
+    line-height: 1.45;
+    background: #f8fafc;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    padding: 10px 12px;
+    color: #0f172a;
+  }
+  .wa-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .btn-copy-wa {
+    height: 44px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .btn-open-wa {
+    height: 44px;
+    background: var(--whatsapp);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.88rem;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  /* =========================================================
+     DASHBOARD VIEW STYLES
+     ========================================================= */
+  .dashboard-container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 14px auto;
+    padding: 0 12px calc(30px + var(--safe-bottom));
+  }
+  .dash-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .stat-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+  }
+  .stat-card span {
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    color: var(--muted);
+    font-weight: 700;
+    display: block;
+  }
+  .stat-card strong {
+    font-size: 1.15rem;
+    color: var(--primary);
+    display: block;
+    margin-top: 4px;
+  }
+  .dash-toolbar {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash-filters {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+  }
+  .filter-chip {
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #334155;
+    padding: 8px 4px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+  }
+  .filter-chip.active {
+    background: var(--primary);
+    color: #fff;
+    border-color: var(--primary);
+  }
+  .dash-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .dash-item-card {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    box-shadow: 0 1px 5px rgba(0,0,0,0.04);
+  }
+  .dash-item-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+  .type-badge {
+    display: inline-block;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+  }
+  .badge-QUOTATION { background: #e0e7ff; color: #3730a3; }
+  .badge-INVOICE { background: #fef3c7; color: #92400e; }
+  .badge-RECEIPT { background: #dcfce7; color: #166534; }
+
+  .dash-doc-no {
+    font-weight: 800;
+    font-size: 0.98rem;
+    color: var(--primary);
+    margin-top: 4px;
+  }
+  .dash-ref-tag {
+    font-size: 0.76rem;
+    color: var(--accent);
+    font-weight: 600;
+    margin-top: 2px;
+  }
+  .dash-amount {
+    text-align: right;
+  }
+  .dash-amount strong {
+    font-size: 1.05rem;
+    color: var(--primary);
+    display: block;
+  }
+  .dash-amount span {
+    font-size: 0.76rem;
+    color: var(--muted);
+  }
+  .dash-client {
+    font-size: 0.86rem;
+    color: #334155;
+    padding: 8px 0;
+    border-top: 1px solid #f1f5f9;
+    border-bottom: 1px solid #f1f5f9;
+    margin-bottom: 10px;
+  }
+  .dash-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .btn-dash {
+    flex: 1;
+    min-width: 90px;
+    height: 38px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    cursor: pointer;
+    border: 1px solid var(--border);
+    background: #f8fafc;
+    color: #1e293b;
+    padding: 0 10px;
+  }
+  .btn-dash-convert {
+    background: #eff6ff;
+    color: var(--accent);
+    border-color: #bfdbfe;
+    flex: 1.5;
+  }
+  .btn-dash-del {
+    flex: 0 0 auto;
+    min-width: 44px;
+    background: #fef2f2;
+    color: #dc2626;
+    border-color: #fecaca;
+  }
+  .empty-dash {
+    text-align: center;
+    padding: 36px 16px;
+    background: #fff;
+    border-radius: 12px;
+    border: 1px dashed var(--border);
+    color: var(--muted);
+    font-size: 0.9rem;
+  }
+
+  .hidden { display: none !important; }
+
+  /* Sticky Bottom Action Bar for Mobile */
+  .mobile-bottom-bar {
+    display: none;
+  }
+
+  /* =========================================================
+     SAFARI MOBILE & TABLET RATIO OPTIMIZATION
+     ========================================================= */
+  @media (max-width: 1024px) {
+    .header-inner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
+    }
+    .brand-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .tabs {
+      width: 100%;
+    }
+    .container {
+      grid-template-columns: minmax(0, 1fr);
+      margin: 10px auto;
+      padding: 0 10px calc(86px + var(--safe-bottom));
+      gap: 12px;
+    }
+    .editor-card .actions {
+      display: none;
+    }
+    .mobile-hide {
+      display: none !important;
+    }
+    .preview-wrapper {
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .mobile-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.95);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 10px calc(10px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: 1.2fr 1.15fr 0.85fr;
+      gap: 7px;
+    }
+    .mobile-bottom-bar.hide-bar {
+      display: none !important;
+    }
+    .dash-stats {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+
+  @media (max-width: 480px) {
+    .brand-title span {
+      display: none;
+    }
+    .form-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
+    }
+    .editor-card {
+      padding: 12px;
+      border-radius: 12px;
+    }
+  }
+
+  @page {
+    size: A4 portrait;
+    margin: 0;
+  }
+
+  @media print {
+    html, body {
+      width: 210mm;
+      height: 297mm;
+      background: #fff;
+      margin: 0;
+      padding: 0;
+    }
+    header, .view-nav-bar, .editor-card, .preview-label-bar, .wa-summary-card, .mobile-bottom-bar, .dashboard-container {
+      display: none !important;
+    }
+    .preview-column {
+      display: block !important;
+    }
+    .container {
+      margin: 0;
+      padding: 0;
+      display: block;
+      max-width: none;
+    }
+    .preview-wrapper {
+      padding: 0;
+      background: #fff;
+      height: auto !important;
+      border-radius: 0;
+    }
+    .preview-scaler {
+      transform: none !important;
+      width: 210mm !important;
+      height: auto !important;
+    }
+    #document-preview {
+      box-shadow: none;
+      width: 210mm;
+      min-height: 296.5mm;
+      padding: 16mm 18mm 14mm;
+    }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-inner">
+    <div class="brand-title">
+      <h1>ANWARS STUDIO</h1>
+      <span>Quotation • Invoice • Receipt</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn" data-type="QUOTATION" onclick="switchDocType('QUOTATION')">Quotation</button>
+      <button class="tab-btn" data-type="INVOICE" onclick="switchDocType('INVOICE')">Invoice</button>
+      <button class="tab-btn active" data-type="RECEIPT" onclick="switchDocType('RECEIPT')">Receipt</button>
+    </div>
+  </div>
+</header>
+
+<!-- Navigation Bar: Edit Details / Preview A4 / Dashboard -->
+<div class="view-nav-bar">
+  <div class="view-nav-inner">
+    <button type="button" class="view-switch-btn active" id="btn-view-form" onclick="setActiveSection('form')">1. Edit</button>
+    <button type="button" class="view-switch-btn" id="btn-view-preview" onclick="setActiveSection('preview')">2. Preview & Share</button>
+    <button type="button" class="view-switch-btn" id="btn-view-dashboard" onclick="setActiveSection('dashboard')">3. Dashboard <span class="badge-count" id="dash-badge">0</span></button>
+  </div>
+</div>
+
+<!-- MAIN WORKSPACE (EDITOR + PREVIEW) -->
+<div class="container" id="workspace-container">
+  <!-- INPUT PANEL -->
+  <div class="editor-card" id="editor-panel">
+    <div class="section-title">1. Document Details</div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label id="lbl-doc-no">Receipt No.</label>
+        <div class="docno-row">
+          <input type="text" id="docNo" oninput="renderPreview()">
+          <button type="button" class="btn-next-no" title="Increment daily running number" onclick="incrementCurrentDocNo()">+1</button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Issue / Revision Date</label>
+        <input type="date" id="docDate" onchange="handleDateChange()">
+      </div>
+      <div class="form-group full" id="ref-group">
+        <label id="lbl-ref-no">Invoice / Quotation Reference No.</label>
+        <input type="text" id="refNo" placeholder="e.g. INV20261225-001" oninput="renderPreview()">
+      </div>
+    </div>
+
+    <div class="section-title">2. Client Information</div>
+    <div class="form-grid">
+      <div class="form-group full">
+        <label>Client / Company Name</label>
+        <input type="text" id="clientName" value="Kelab Sukan & Rekreasi Seri Kembangan" oninput="renderPreview()">
+      </div>
+      <div class="form-group">
+        <label>Phone Number</label>
+        <input type="tel" id="clientPhone" value="012-3456789" oninput="renderPreview()">
+      </div>
+      <div class="form-group">
+        <label>Email / Attention (Attn)</label>
+        <input type="text" id="clientAttn" value="Mr. Ahmad" oninput="renderPreview()">
+      </div>
+      <div class="form-group full">
+        <label>Client Address</label>
+        <textarea id="clientAddress" rows="2" oninput="renderPreview()">Seri Kembangan, 43300 Selangor</textarea>
+      </div>
+    </div>
+
+    <!-- RECEIPT SPECIFIC SECTION -->
+    <div id="receipt-controls">
+      <div class="section-title">3. Payment Details (Receipt)</div>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Payment Method</label>
+          <select id="paymentMethod" onchange="renderPreview()">
+            <option value="Online Transfer (Maybank)">Online Transfer (Maybank)</option>
+            <option value="DuitNow QR">DuitNow QR</option>
+            <option value="ToyyibPay Payment Gateway">ToyyibPay Payment Gateway</option>
+            <option value="Cash">Cash</option>
+            <option value="Credit / Debit Card">Credit / Debit Card</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Payment Status</label>
+          <select id="paymentStatus" onchange="renderPreview()">
+            <option value="PAID">PAID IN FULL</option>
+            <option value="PARTIAL">DEPOSIT / PARTIAL</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Amount Paid (RM)</label>
+          <input type="number" inputmode="decimal" step="0.01" id="amountPaid" value="950.00" oninput="renderPreview()">
+        </div>
+        <div class="form-group">
+          <label>Transaction Reference No.</label>
+          <input type="text" id="txnRef" value="TXN-8849201" placeholder="Bank / ToyyibPay Ref No." oninput="renderPreview()">
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title">4. Line Items (Variable Layout)</div>
+    <div id="items-editor-list"></div>
+    <button type="button" class="btn-add" onclick="addItem()">+ Add Item Row</button>
+
+    <div class="section-title">5. Terms & Conditions / Notes</div>
+    <div class="form-group">
+      <textarea id="docNotes" rows="5" oninput="handleNotesEdit()"></textarea>
+    </div>
+
+    <div class="actions">
+      <button type="button" class="btn-primary" onclick="downloadPDF(false)">Download PDF (A4)</button>
+      <button type="button" class="btn-share" onclick="downloadPDF(true)">Share PDF File</button>
+      <button type="button" class="btn-save" onclick="saveCurrentToDashboard(true)">Save to Dashboard</button>
+      <button type="button" class="btn-secondary" onclick="printDocument()">Print A4</button>
+    </div>
+  </div>
+
+  <!-- A4 DOCUMENT PREVIEW & WHATSAPP SUMMARY -->
+  <div class="preview-column mobile-hide" id="preview-panel">
+    <div class="preview-label-bar">Live A4 Document Preview (210mm × 297mm)</div>
+    <div class="preview-wrapper" id="preview-wrapper">
+      <div class="preview-scaler" id="preview-scaler">
+        <div id="document-preview">
+          <div>
+            <!-- Header -->
+            <div class="doc-header">
+              <div class="company-brand">
+                <img id="prev-logo" alt="anwars studio (003126972-T)">
+                <div class="company-info">
+                  <p>Seri Kembangan, Selangor</p>
+                  <p>Tel: 012-2445018 / 018-3458687</p>
+                  <p>Email: anwarsstudio@outlook.com</p>
+                </div>
+              </div>
+              <div class="doc-badge">
+                <h1 id="prev-doc-title">OFFICIAL RECEIPT</h1>
+                <table class="doc-meta-table">
+                  <tr>
+                    <td id="prev-no-label">Receipt No.:</td>
+                    <td><strong id="prev-doc-no">RE20261225-001</strong></td>
+                  </tr>
+                  <tr>
+                    <td>Date:</td>
+                    <td id="prev-doc-date">25/12/2026</td>
+                  </tr>
+                  <tr id="prev-ref-row">
+                    <td id="prev-ref-label">Invoice Ref.:</td>
+                    <td id="prev-ref-no">INV20261225-001</td>
+                  </tr>
+                </table>
+              </div>
+            </div>
+
+            <!-- Client & Payment / Bank Info -->
+            <div class="client-and-payment" id="client-payment-grid">
+              <div class="info-box">
+                <h4 id="prev-client-heading">Received From</h4>
+                <p><strong id="prev-client-name">Kelab Sukan & Rekreasi Seri Kembangan</strong></p>
+                <p id="prev-client-attn">Attn: Mr. Ahmad</p>
+                <p id="prev-client-address">Seri Kembangan, 43300 Selangor</p>
+                <p id="prev-client-phone">Tel: 012-3456789</p>
+              </div>
+
+              <!-- Shown on Receipt -->
+              <div class="info-box" id="prev-payment-box">
+                <h4>Payment Transaction Details</h4>
+                <p><strong>Payment Method:</strong> <span id="prev-pay-method">Online Transfer (Maybank)</span></p>
+                <p><strong>Transaction Ref No.:</strong> <span id="prev-txn-ref">TXN-8849201</span></p>
+                <p><strong>Payment Status:</strong> <span id="prev-pay-status" class="status-pill status-paid">PAID IN FULL</span></p>
+              </div>
+
+              <!-- Shown on Quotation & Invoice -->
+              <div class="info-box hidden" id="prev-bank-box">
+                <h4>Bank Account Details</h4>
+                <p><strong>Bank Name:</strong> Maybank</p>
+                <p><strong>Account Name:</strong> Anwars Studio</p>
+                <p><strong>Account Number:</strong> 516015444576</p>
+              </div>
+            </div>
+
+            <!-- Items Table -->
+            <table class="items-table">
+              <thead>
+                <tr>
+                  <th style="width: 42px;" class="center">No.</th>
+                  <th>Item / Description</th>
+                  <th style="width: 70px;" class="center">Qty</th>
+                  <th style="width: 115px;" class="num">Unit Price (RM)</th>
+                  <th style="width: 120px;" class="num">Amount (RM)</th>
+                </tr>
+              </thead>
+              <tbody id="prev-items-body"></tbody>
+            </table>
+
+            <!-- Summary Totals & Terms -->
+            <div class="summary-section">
+              <div class="notes-box">
+                <strong id="prev-notes-heading">Notes / Acknowledgement:</strong>
+                <div id="prev-notes"></div>
+              </div>
+
+              <table class="totals-table">
+                <tr class="grand-total">
+                  <td>GRAND TOTAL</td>
+                  <td id="prev-total">RM 950.00</td>
+                </tr>
+                <tr class="paid-row" id="prev-paid-row">
+                  <td>AMOUNT PAID</td>
+                  <td id="prev-paid">RM 950.00</td>
+                </tr>
+                <tr class="balance-row" id="prev-balance-row">
+                  <td>BALANCE DUE</td>
+                  <td id="prev-balance">RM 0.00</td>
+                </tr>
+              </table>
+            </div>
+          </div>
+
+          <!-- Footer -->
+          <div class="doc-footer">
+            © 2026 Anwars Studio (003126972-T) • This document is officially generated by Anwars Studio management system.
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- WHATSAPP SUMMARY COPY & SHARE SECTION -->
+    <div class="wa-summary-card">
+      <div class="wa-summary-header">
+        <h3>WhatsApp Summary (Ready to Copy & Paste)</h3>
+      </div>
+      <textarea id="wa-summary-text" class="wa-textarea" readonly></textarea>
+      <div class="wa-actions">
+        <button type="button" class="btn-copy-wa" id="btn-copy-wa" onclick="copyWhatsAppSummary()">Copy Summary</button>
+        <button type="button" class="btn-open-wa" onclick="openWhatsAppWithSummary()">Send via WhatsApp</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- DASHBOARD SECTION -->
+<div class="dashboard-container hidden" id="dashboard-panel">
+  <div class="dash-stats">
+    <div class="stat-card">
+      <span>Total Documents</span>
+      <strong id="stat-total-docs">0</strong>
+    </div>
+    <div class="stat-card">
+      <span>Quotations</span>
+      <strong id="stat-quo-total">RM 0.00</strong>
+    </div>
+    <div class="stat-card">
+      <span>Invoices</span>
+      <strong id="stat-inv-total">RM 0.00</strong>
+    </div>
+    <div class="stat-card">
+      <span>Receipts Collected</span>
+      <strong id="stat-rec-total">RM 0.00</strong>
+    </div>
+  </div>
+
+  <div class="dash-toolbar">
+    <input type="search" id="dash-search" placeholder="Search by Doc No. or Client Name..." oninput="renderDashboard()">
+    <div class="dash-filters">
+      <button type="button" class="filter-chip active" data-filter="ALL" onclick="setDashFilter('ALL')">All</button>
+      <button type="button" class="filter-chip" data-filter="QUOTATION" onclick="setDashFilter('QUOTATION')">Quotation</button>
+      <button type="button" class="filter-chip" data-filter="INVOICE" onclick="setDashFilter('INVOICE')">Invoice</button>
+      <button type="button" class="filter-chip" data-filter="RECEIPT" onclick="setDashFilter('RECEIPT')">Receipt</button>
+    </div>
+  </div>
+
+  <div class="dash-list" id="dash-list-container"></div>
+</div>
+
+<!-- Sticky Bottom Bar for Safari Mobile -->
+<div class="mobile-bottom-bar" id="mobile-bottom-bar">
+  <button type="button" class="btn-primary" id="mobile-btn-pdf" onclick="downloadPDF(false)">Download A4</button>
+  <button type="button" class="btn-share" id="mobile-btn-share" onclick="downloadPDF(true)">Share PDF</button>
+  <button type="button" class="btn-save" id="mobile-btn-save" onclick="saveCurrentToDashboard(true)">Save</button>
+</div>
+
+<script>
+  let currentType = 'RECEIPT';
+  let activeSection = 'form';
+  let dashFilter = 'ALL';
+  const STORAGE_DOCS_KEY = 'anwars_studio_documents_v1';
+
+  // Official anwars studio (003126972-T) Vector Logo matching Asset 2_3.png
+  const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 155" width="1180" height="155">
+    <text x="0" y="135" font-family="Impact, 'Arial Black', 'Helvetica Neue', sans-serif" font-weight="900" font-size="168" letter-spacing="-3" fill="#000000">anwars</text>
+    <text x="530" y="135" font-family="Impact, 'Arial Black', 'Helvetica Neue', sans-serif" font-weight="900" font-size="168" letter-spacing="-3" fill="#777777">studio</text>
+    <text x="955" y="135" font-family="Arial, Helvetica, sans-serif" font-weight="800" font-size="38" letter-spacing="0.5" fill="#000000">(003126972-T)</text>
+  </svg>`;
+  const DEFAULT_LOGO_DATA_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(BRAND_LOGO_SVG);
+
+  const termsByDocType = {
+    QUOTATION: `1. This quotation is valid for 14 days from the date of issue.\n2. A 50% deposit is required to confirm the order and initiate design / production work.\n3. Production lead time is 7 – 14 working days upon final artwork approval and receipt of deposit.\n4. Any amendments requested after final artwork approval will be subject to additional charges.`,
+    INVOICE: `1. Full payment is required prior to delivery or collection of goods.\n2. Payment should be made to Maybank Account No.: 516015444576 (Anwars Studio).\n3. Please send your payment receipt / proof of transfer to us (012-2445018 / anwarsstudio@outlook.com) for verification.\n4. Custom-made orders are non-refundable once production has commenced.`,
+    RECEIPT: `Thank you for your business with Anwars Studio.\nThis official receipt is computer-generated and serves as valid proof of payment without requiring a signature.`
+  };
+
+  let items = [
+    { desc: 'Custom Sublimation Jersey (Short Sleeve - Microfiber Eyelet)', qty: 20, price: 45.00 },
+    { desc: 'Graphic Design & Artwork Layout Fee', qty: 1, price: 50.00 }
+  ];
+
+  const docConfig = {
+    QUOTATION: {
+      title: 'QUOTATION',
+      noLabel: 'Quotation No.:',
+      inputLabel: 'Quotation No.',
+      clientHeading: 'Prepared For',
+      notesHeading: 'Terms & Conditions:',
+      prefix: 'QUO'
+    },
+    INVOICE: {
+      title: 'INVOICE',
+      noLabel: 'Invoice No.:',
+      inputLabel: 'Invoice No.',
+      clientHeading: 'Bill To',
+      notesHeading: 'Payment Terms & Conditions:',
+      prefix: 'INV',
+      refInputLabel: 'Quotation Reference No.',
+      refPrevLabel: 'Quotation No.:'
+    },
+    RECEIPT: {
+      title: 'OFFICIAL RECEIPT',
+      noLabel: 'Receipt No.:',
+      inputLabel: 'Receipt No.',
+      clientHeading: 'Received From',
+      notesHeading: 'Notes / Acknowledgement:',
+      prefix: 'RE',
+      refInputLabel: 'Invoice / Quotation Reference No.',
+      refPrevLabel: 'Invoice Ref.:'
+    }
+  };
+
+  // Navigation between Form, Preview & Dashboard
+  function setActiveSection(section) {
+    activeSection = section;
+    const workspace = document.getElementById('workspace-container');
+    const editorPanel = document.getElementById('editor-panel');
+    const previewPanel = document.getElementById('preview-panel');
+    const dashboardPanel = document.getElementById('dashboard-panel');
+    const bottomBar = document.getElementById('mobile-bottom-bar');
+
+    document.getElementById('btn-view-form').classList.toggle('active', section === 'form');
+    document.getElementById('btn-view-preview').classList.toggle('active', section === 'preview');
+    document.getElementById('btn-view-dashboard').classList.toggle('active', section === 'dashboard');
+
+    if (section === 'dashboard') {
+      workspace.classList.add('hidden');
+      dashboardPanel.classList.remove('hidden');
+      bottomBar.classList.add('hide-bar');
+      renderDashboard();
+    } else {
+      dashboardPanel.classList.add('hidden');
+      workspace.classList.remove('hidden');
+      bottomBar.classList.remove('hide-bar');
+
+      if (section === 'preview') {
+        editorPanel.classList.add('mobile-hide');
+        previewPanel.classList.remove('mobile-hide');
+        renderPreview();
+      } else {
+        previewPanel.classList.add('mobile-hide');
+        editorPanel.classList.remove('mobile-hide');
+      }
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // Running Number Helpers (QUOYYYYMMDD-xxx, INVYYYYMMDD-xxx, REYYYYMMDD-xxx)
+  function getDateCompact(isoDate) {
+    if (!isoDate) {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}${m}${d}`;
+    }
+    return isoDate.replace(/-/g, '');
+  }
+
+  function getDailyCount(type, yyyymmdd) {
+    try {
+      const key = `anwars_seq_${type}_${yyyymmdd}`;
+      const val = parseInt(localStorage.getItem(key), 10);
+      return isNaN(val) || val < 1 ? 1 : val;
+    } catch (e) {
+      return 1;
+    }
+  }
+
+  function setDailyCount(type, yyyymmdd, count) {
+    try {
+      const key = `anwars_seq_${type}_${yyyymmdd}`;
+      localStorage.setItem(key, String(count));
+    } catch (e) {}
+  }
+
+  function formatDocNumber(type, isoDate, seqNum) {
+    const prefix = docConfig[type].prefix;
+    const yyyymmdd = getDateCompact(isoDate);
+    const xxx = String(seqNum).padStart(3, '0');
+    return `${prefix}${yyyymmdd}-${xxx}`;
+  }
+
+  function syncDocNumberWithDateAndType() {
+    const isoDate = document.getElementById('docDate').value;
+    const yyyymmdd = getDateCompact(isoDate);
+    const count = getDailyCount(currentType, yyyymmdd);
+    document.getElementById('docNo').value = formatDocNumber(currentType, isoDate, count);
+  }
+
+  function incrementCurrentDocNo() {
+    const isoDate = document.getElementById('docDate').value;
+    const yyyymmdd = getDateCompact(isoDate);
+    const currentInput = document.getElementById('docNo').value.trim();
+    const match = currentInput.match(/-(\d+)$/);
+    const currentSeq = match ? parseInt(match[1], 10) : getDailyCount(currentType, yyyymmdd);
+    const nextSeq = currentSeq + 1;
+
+    setDailyCount(currentType, yyyymmdd, nextSeq);
+    document.getElementById('docNo').value = formatDocNumber(currentType, isoDate, nextSeq);
+    renderPreview();
+  }
+
+  function recordIssuedDocument() {
+    const isoDate = document.getElementById('docDate').value;
+    const yyyymmdd = getDateCompact(isoDate);
+    const currentInput = document.getElementById('docNo').value.trim();
+    const match = currentInput.match(/-(\d+)$/);
+    const usedSeq = match ? parseInt(match[1], 10) : getDailyCount(currentType, yyyymmdd);
+    if (usedSeq >= getDailyCount(currentType, yyyymmdd)) {
+      setDailyCount(currentType, yyyymmdd, usedSeq + 1);
+    }
+  }
+
+  // =========================================================
+  // DASHBOARD & WORKFLOW LINKING (QUOTATION -> INVOICE -> RECEIPT)
+  // =========================================================
+  function getSavedDocuments() {
+    try {
+      const raw = localStorage.getItem(STORAGE_DOCS_KEY);
+      return raw ? JSON.parse(raw) : [];
+    } catch (e) {
+      return [];
+    }
+  }
+
+  function setSavedDocuments(docs) {
+    try {
+      localStorage.setItem(STORAGE_DOCS_KEY, JSON.stringify(docs));
+    } catch (e) {}
+    updateDashboardBadge();
+  }
+
+  function updateDashboardBadge() {
+    const docs = getSavedDocuments();
+    const badge = document.getElementById('dash-badge');
+    if (badge) badge.textContent = docs.length;
+  }
+
+  function calculateGrandTotal() {
+    return items.reduce((sum, item) => sum + ((item.qty || 0) * (item.price || 0)), 0);
+  }
+
+  function saveCurrentToDashboard(showFeedback = false) {
+    const isoDate = document.getElementById('docDate').value;
+    const docNo = document.getElementById('docNo').value.trim() || formatDocNumber(currentType, isoDate, 1);
+    const grandTotal = calculateGrandTotal();
+
+    const record = {
+      id: docNo,
+      type: currentType,
+      docNo: docNo,
+      docDate: isoDate,
+      refNo: document.getElementById('refNo').value.trim(),
+      clientName: document.getElementById('clientName').value.trim() || 'Walk-in Client',
+      clientPhone: document.getElementById('clientPhone').value.trim(),
+      clientAttn: document.getElementById('clientAttn').value.trim(),
+      clientAddress: document.getElementById('clientAddress').value.trim(),
+      paymentMethod: document.getElementById('paymentMethod').value,
+      paymentStatus: document.getElementById('paymentStatus').value,
+      amountPaid: parseFloat(document.getElementById('amountPaid').value) || 0,
+      txnRef: document.getElementById('txnRef').value.trim(),
+      items: JSON.parse(JSON.stringify(items)),
+      notes: document.getElementById('docNotes').value,
+      grandTotal: grandTotal,
+      updatedAt: new Date().toISOString()
+    };
+
+    const docs = getSavedDocuments();
+    const existingIndex = docs.findIndex(d => d.docNo === docNo && d.type === currentType);
+    if (existingIndex >= 0) {
+      docs[existingIndex] = record;
+    } else {
+      docs.unshift(record);
+    }
+    setSavedDocuments(docs);
+
+    if (showFeedback) {
+      const mBtn = document.getElementById('mobile-btn-save');
+      if (mBtn) {
+        const orig = mBtn.textContent;
+        mBtn.textContent = 'Saved ✓';
+        setTimeout(() => { mBtn.textContent = orig; }, 1400);
+      }
+    }
+  }
+
+  function loadDocumentFromDashboard(docNo) {
+    const docs = getSavedDocuments();
+    const doc = docs.find(d => d.docNo === docNo);
+    if (!doc) return;
+
+    switchDocType(doc.type, true);
+    document.getElementById('docNo').value = doc.docNo;
+    document.getElementById('docDate').value = doc.docDate;
+    document.getElementById('refNo').value = doc.refNo || '';
+    document.getElementById('clientName').value = doc.clientName || '';
+    document.getElementById('clientPhone').value = doc.clientPhone || '';
+    document.getElementById('clientAttn').value = doc.clientAttn || '';
+    document.getElementById('clientAddress').value = doc.clientAddress || '';
+
+    if (doc.type === 'RECEIPT') {
+      document.getElementById('paymentMethod').value = doc.paymentMethod || 'Online Transfer (Maybank)';
+      document.getElementById('paymentStatus').value = doc.paymentStatus || 'PAID';
+      document.getElementById('amountPaid').value = (doc.amountPaid ?? doc.grandTotal).toFixed(2);
+      document.getElementById('txnRef').value = doc.txnRef || '';
+    }
+
+    items = doc.items && doc.items.length ? JSON.parse(JSON.stringify(doc.items)) : [{ desc: '', qty: 1, price: 0 }];
+    document.getElementById('docNotes').value = doc.notes || termsByDocType[doc.type];
+
+    renderItemsEditor();
+    renderPreview();
+    setActiveSection('form');
+  }
+
+  // Convert Quotation -> Invoice OR Invoice -> Receipt
+  function convertDocument(sourceDocNo, targetType) {
+    const docs = getSavedDocuments();
+    const source = docs.find(d => d.docNo === sourceDocNo);
+    if (!source) return;
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('docDate').value = today;
+
+    switchDocType(targetType, true);
+    syncDocNumberWithDateAndType();
+
+    // Link reference number to the source document
+    document.getElementById('refNo').value = source.docNo;
+
+    // Carry forward client details & items
+    document.getElementById('clientName').value = source.clientName || '';
+    document.getElementById('clientPhone').value = source.clientPhone || '';
+    document.getElementById('clientAttn').value = source.clientAttn || '';
+    document.getElementById('clientAddress').value = source.clientAddress || '';
+
+    items = source.items && source.items.length ? JSON.parse(JSON.stringify(source.items)) : [{ desc: '', qty: 1, price: 0 }];
+    const total = calculateGrandTotal();
+
+    if (targetType === 'RECEIPT') {
+      document.getElementById('amountPaid').value = total.toFixed(2);
+      document.getElementById('paymentStatus').value = 'PAID';
+      document.getElementById('txnRef').value = '';
+    }
+
+    renderItemsEditor();
+    renderPreview();
+    saveCurrentToDashboard(false);
+    setActiveSection('form');
+  }
+
+  function deleteDocumentFromDashboard(docNo) {
+    const docs = getSavedDocuments().filter(d => d.docNo !== docNo);
+    setSavedDocuments(docs);
+    renderDashboard();
+  }
+
+  function setDashFilter(filter) {
+    dashFilter = filter;
+    document.querySelectorAll('.filter-chip').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+    renderDashboard();
+  }
+
+  function renderDashboard() {
+    const docs = getSavedDocuments();
+    const query = (document.getElementById('dash-search').value || '').toLowerCase().trim();
+
+    // Calculate stats
+    let quoSum = 0, invSum = 0, recSum = 0;
+    docs.forEach(d => {
+      if (d.type === 'QUOTATION') quoSum += (d.grandTotal || 0);
+      if (d.type === 'INVOICE') invSum += (d.grandTotal || 0);
+      if (d.type === 'RECEIPT') recSum += (d.amountPaid ?? d.grandTotal ?? 0);
+    });
+
+    document.getElementById('stat-total-docs').textContent = docs.length;
+    document.getElementById('stat-quo-total').textContent = formatRM(quoSum);
+    document.getElementById('stat-inv-total').textContent = formatRM(invSum);
+    document.getElementById('stat-rec-total').textContent = formatRM(recSum);
+
+    const filtered = docs.filter(d => {
+      const matchesType = dashFilter === 'ALL' || d.type === dashFilter;
+      const matchesQuery = !query ||
+        (d.docNo && d.docNo.toLowerCase().includes(query)) ||
+        (d.clientName && d.clientName.toLowerCase().includes(query)) ||
+        (d.refNo && d.refNo.toLowerCase().includes(query));
+      return matchesType && matchesQuery;
+    });
+
+    const listEl = document.getElementById('dash-list-container');
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="empty-dash">Tiada dokumen ditemui. Tekan <strong>Save</strong> atau muat turun PDF untuk merekodkan dokumen ke dalam Dashboard.</div>`;
+      return;
+    }
+
+    listEl.innerHTML = '';
+    filtered.forEach(doc => {
+      // Check linked child documents
+      const linkedChildren = docs.filter(child => child.refNo === doc.docNo);
+      let chainHtml = '';
+      if (doc.refNo) {
+        chainHtml += `<div class="dash-ref-tag">↳ Dari rujukan: ${escapeHtml(doc.refNo)}</div>`;
+      }
+      if (linkedChildren.length > 0) {
+        const childNames = linkedChildren.map(c => c.docNo).join(', ');
+        chainHtml += `<div class="dash-ref-tag" style="color:#059669;">✓ Telah ditukar ke: ${escapeHtml(childNames)}</div>`;
+      }
+
+      let convertBtnHtml = '';
+      if (doc.type === 'QUOTATION') {
+        convertBtnHtml = `<button type="button" class="btn-dash btn-dash-convert" onclick="convertDocument('${escapeHtml(doc.docNo)}', 'INVOICE')">→ Create Invoice</button>`;
+      } else if (doc.type === 'INVOICE') {
+        convertBtnHtml = `<button type="button" class="btn-dash btn-dash-convert" onclick="convertDocument('${escapeHtml(doc.docNo)}', 'RECEIPT')">→ Create Receipt</button>`;
+      }
+
+      const card = document.createElement('div');
+      card.className = 'dash-item-card';
+      card.innerHTML = `
+        <div class="dash-item-top">
+          <div>
+            <span class="type-badge badge-${doc.type}">${doc.type}</span>
+            <div class="dash-doc-no">${escapeHtml(doc.docNo)}</div>
+            ${chainHtml}
+          </div>
+          <div class="dash-amount">
+            <strong>${formatRM(doc.grandTotal)}</strong>
+            <span>${formatDateMY(doc.docDate)}</span>
+          </div>
+        </div>
+        <div class="dash-client">
+          <strong>${escapeHtml(doc.clientName)}</strong>
+          ${doc.clientPhone ? ` • ${escapeHtml(doc.clientPhone)}` : ''}
+          <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">${doc.items ? doc.items.length : 0} item(s)</div>
+        </div>
+        <div class="dash-card-actions">
+          <button type="button" class="btn-dash" onclick="loadDocumentFromDashboard('${escapeHtml(doc.docNo)}')">Open / Edit</button>
+          ${convertBtnHtml}
+          <button type="button" class="btn-dash btn-dash-del" title="Delete" onclick="deleteDocumentFromDashboard('${escapeHtml(doc.docNo)}')">✕</button>
+        </div>
+      `;
+      listEl.appendChild(card);
+    });
+  }
+
+  // =========================================================
+  // WHATSAPP SUMMARY GENERATOR & COPY/SHARE
+  // =========================================================
+  function updateWhatsAppSummary(grandTotal) {
+    const isoDate = document.getElementById('docDate').value;
+    const docNo = document.getElementById('docNo').value.trim() || formatDocNumber(currentType, isoDate, 1);
+    const refNo = document.getElementById('refNo').value.trim();
+    const clientName = document.getElementById('clientName').value.trim();
+    const attn = document.getElementById('clientAttn').value.trim();
+
+    const docLabel = currentType === 'QUOTATION' ? 'QUOTATION' : (currentType === 'INVOICE' ? 'INVOICE' : 'OFFICIAL RECEIPT');
+    let lines = [];
+    lines.push(`*ANWARS STUDIO (003126972-T)*`);
+    lines.push(`*${docLabel}: ${docNo}*`);
+    lines.push(`Tarikh: ${formatDateMY(isoDate)}`);
+    if (currentType !== 'QUOTATION' && refNo) {
+      lines.push(`Rujukan: ${refNo}`);
+    }
+    lines.push(``);
+    lines.push(`Kepada: *${clientName}*${attn ? ` (${attn})` : ''}`);
+    lines.push(``);
+    lines.push(`*Butiran Pesanan:*`);
+    items.forEach((it, i) => {
+      const sub = (it.qty || 0) * (it.price || 0);
+      lines.push(`${i + 1}. ${it.desc || '-'} (${it.qty}x) — ${formatRM(sub)}`);
+    });
+    lines.push(``);
+    lines.push(`*JUMLAH KESELURUHAN: ${formatRM(grandTotal)}*`);
+
+    if (currentType === 'RECEIPT') {
+      const paid = parseFloat(document.getElementById('amountPaid').value) || 0;
+      const balance = Math.max(0, grandTotal - paid);
+      const method = document.getElementById('paymentMethod').value;
+      const txnRef = document.getElementById('txnRef').value.trim();
+      lines.push(`Jumlah Dibayar: *${formatRM(paid)}*`);
+      lines.push(`Baki: ${formatRM(balance)}`);
+      lines.push(`Kaedah Bayaran: ${method}${txnRef ? ` (Ref: ${txnRef})` : ''}`);
+      lines.push(``);
+      lines.push(`Terima kasih atas bayaran dan sokongan anda kepada Anwars Studio.`);
+    } else {
+      lines.push(``);
+      lines.push(`*Maklumat Akaun Pembayaran:*`);
+      lines.push(`Bank: Maybank`);
+      lines.push(`Nama Akaun: Anwars Studio`);
+      lines.push(`No. Akaun: 516015444576`);
+      lines.push(``);
+      lines.push(`Sila kongsikan resit transaksi setelah bayaran dibuat. Terima kasih!`);
+    }
+
+    document.getElementById('wa-summary-text').value = lines.join('\n');
+  }
+
+  function copyWhatsAppSummary() {
+    const textarea = document.getElementById('wa-summary-text');
+    const text = textarea.value;
+    const btn = document.getElementById('btn-copy-wa');
+
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = 'Copy Summary'; }, 1600);
+      }).catch(() => {
+        textarea.select();
+        document.execCommand('copy');
+        btn.textContent = 'Copied ✓';
+        setTimeout(() => { btn.textContent = 'Copy Summary'; }, 1600);
+      });
+    } else {
+      textarea.select();
+      document.execCommand('copy');
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => { btn.textContent = 'Copy Summary'; }, 1600);
+    }
+  }
+
+  function openWhatsAppWithSummary() {
+    const text = document.getElementById('wa-summary-text').value;
+    let phone = (document.getElementById('clientPhone').value || '').replace(/[^0-9]/g, '');
+    if (phone.startsWith('0')) {
+      phone = '6' + phone;
+    }
+    const url = phone
+      ? `https://wa.me/${phone}?text=${encodeURIComponent(text)}`
+      : `https://wa.me/?text=${encodeURIComponent(text)}`;
+    window.open(url, '_blank');
+  }
+
+  // =========================================================
+  // INITIALIZATION & RENDERING
+  // =========================================================
+  function init() {
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('docDate').value = today;
+
+    const yyyymmdd = getDateCompact(today);
+    document.getElementById('refNo').value = `INV${yyyymmdd}-001`;
+
+    document.getElementById('prev-logo').src = DEFAULT_LOGO_DATA_URI;
+
+    updateDashboardBadge();
+    renderItemsEditor();
+    switchDocType('RECEIPT');
+    fitPreviewToScreen();
+  }
+
+  function handleDateChange() {
+    syncDocNumberWithDateAndType();
+    renderPreview();
+  }
+
+  function fitPreviewToScreen() {
+    const wrapper = document.getElementById('preview-wrapper');
+    const scaler = document.getElementById('preview-scaler');
+    const preview = document.getElementById('document-preview');
+    if (!wrapper || !scaler || !preview) return;
+
+    const style = window.getComputedStyle(wrapper);
+    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+    const availableWidth = wrapper.clientWidth - padX;
+    const docWidth = 794;
+
+    if (availableWidth < docWidth && availableWidth > 0) {
+      const scale = availableWidth / docWidth;
+      scaler.style.transform = `scale(${scale})`;
+      scaler.style.width = `${docWidth}px`;
+      scaler.style.height = `${preview.offsetHeight * scale}px`;
+      wrapper.style.justifyContent = 'flex-start';
+    } else {
+      scaler.style.transform = 'none';
+      scaler.style.width = `${docWidth}px`;
+      scaler.style.height = 'auto';
+      wrapper.style.justifyContent = 'center';
+    }
+  }
+
+  function switchDocType(type, skipReset = false) {
+    currentType = type;
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.type === type);
+    });
+
+    const cfg = docConfig[type];
+    document.getElementById('lbl-doc-no').textContent = cfg.inputLabel;
+    document.getElementById('prev-doc-title').textContent = cfg.title;
+    document.getElementById('prev-no-label').textContent = cfg.noLabel;
+    document.getElementById('prev-client-heading').textContent = cfg.clientHeading;
+    document.getElementById('prev-notes-heading').textContent = cfg.notesHeading;
+
+    if (!skipReset) {
+      document.getElementById('docNotes').value = termsByDocType[type];
+      syncDocNumberWithDateAndType();
+
+      const isoDate = document.getElementById('docDate').value;
+      const yyyymmdd = getDateCompact(isoDate);
+      if (type === 'INVOICE') {
+        document.getElementById('refNo').value = `QUO${yyyymmdd}-001`;
+      } else if (type === 'RECEIPT') {
+        document.getElementById('refNo').value = `INV${yyyymmdd}-001`;
+      }
+    }
+
+    const isReceipt = type === 'RECEIPT';
+    document.getElementById('receipt-controls').classList.toggle('hidden', !isReceipt);
+    document.getElementById('prev-payment-box').classList.toggle('hidden', !isReceipt);
+    document.getElementById('prev-bank-box').classList.toggle('hidden', isReceipt);
+    document.getElementById('prev-paid-row').classList.toggle('hidden', !isReceipt);
+    document.getElementById('prev-balance-row').classList.toggle('hidden', !isReceipt);
+
+    document.getElementById('ref-group').classList.toggle('hidden', type === 'QUOTATION');
+    document.getElementById('prev-ref-row').classList.toggle('hidden', type === 'QUOTATION');
+
+    if (cfg.refInputLabel) {
+      document.getElementById('lbl-ref-no').textContent = cfg.refInputLabel;
+      document.getElementById('prev-ref-label').textContent = cfg.refPrevLabel;
+    }
+
+    renderPreview();
+  }
+
+  function handleNotesEdit() {
+    termsByDocType[currentType] = document.getElementById('docNotes').value;
+    renderPreview();
+  }
+
+  function renderItemsEditor() {
+    const container = document.getElementById('items-editor-list');
+    container.innerHTML = '';
+
+    items.forEach((item, index) => {
+      const div = document.createElement('div');
+      div.className = 'item-row-editor';
+      div.innerHTML = `
+        <div class="item-row-header">
+          <span>Item #${index + 1}</span>
+          ${items.length > 1 ? `<button type="button" class="btn-remove" onclick="removeItem(${index})">Remove</button>` : ''}
+        </div>
+        <input type="text" placeholder="Item or service description" value="${escapeHtml(item.desc)}" oninput="updateItem(${index}, 'desc', this.value)" style="margin-top:6px;">
+        <div class="item-row-grid">
+          <div>
+            <label>Qty</label>
+            <input type="number" inputmode="numeric" min="1" value="${item.qty}" oninput="updateItem(${index}, 'qty', this.value)">
+          </div>
+          <div>
+            <label>Unit Price (RM)</label>
+            <input type="number" inputmode="decimal" step="0.01" min="0" value="${item.price}" oninput="updateItem(${index}, 'price', this.value)">
+          </div>
+        </div>
+      `;
+      container.appendChild(div);
+    });
+  }
+
+  function addItem() {
+    items.push({ desc: '', qty: 1, price: 0 });
+    renderItemsEditor();
+    renderPreview();
+  }
+
+  function removeItem(index) {
+    items.splice(index, 1);
+    renderItemsEditor();
+    renderPreview();
+  }
+
+  function updateItem(index, field, value) {
+    if (field === 'qty' || field === 'price') {
+      items[index][field] = parseFloat(value) || 0;
+    } else {
+      items[index][field] = value;
+    }
+    renderPreview();
+  }
+
+  function formatDateMY(isoDate) {
+    if (!isoDate) return '-';
+    const parts = isoDate.split('-');
+    return `${parts[2]}/${parts[1]}/${parts[0]}`;
+  }
+
+  function formatRM(num) {
+    return 'RM ' + (parseFloat(num) || 0).toFixed(2);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function renderPreview() {
+    const isoDate = document.getElementById('docDate').value;
+    const fallbackNo = formatDocNumber(currentType, isoDate, 1);
+    const docNo = document.getElementById('docNo').value.trim() || fallbackNo;
+    const refNo = document.getElementById('refNo').value.trim();
+
+    document.getElementById('prev-doc-no').textContent = docNo;
+    document.getElementById('prev-doc-date').textContent = formatDateMY(isoDate);
+    document.getElementById('prev-ref-no').textContent = refNo || '-';
+
+    document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value;
+    const attn = document.getElementById('clientAttn').value.trim();
+    document.getElementById('prev-client-attn').textContent = attn ? `Attn: ${attn}` : '';
+    document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value;
+    document.getElementById('prev-client-phone').textContent = 'Tel: ' + document.getElementById('clientPhone').value;
+
+    const tbody = document.getElementById('prev-items-body');
+    tbody.innerHTML = '';
+    let grandTotal = 0;
+
+    items.forEach((item, idx) => {
+      const lineTotal = (item.qty || 0) * (item.price || 0);
+      grandTotal += lineTotal;
+
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="center">${idx + 1}</td>
+        <td>${escapeHtml(item.desc || '-')}</td>
+        <td class="center">${item.qty}</td>
+        <td class="num">${(item.price || 0).toFixed(2)}</td>
+        <td class="num">${lineTotal.toFixed(2)}</td>
+      `;
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById('prev-total').textContent = formatRM(grandTotal);
+
+    if (currentType === 'RECEIPT') {
+      const payMethod = document.getElementById('paymentMethod').value;
+      const payStatus = document.getElementById('paymentStatus').value;
+      const txnRef = document.getElementById('txnRef').value.trim() || '-';
+      const paid = parseFloat(document.getElementById('amountPaid').value) || 0;
+      const balance = Math.max(0, grandTotal - paid);
+
+      document.getElementById('prev-pay-method').textContent = payMethod;
+      document.getElementById('prev-txn-ref').textContent = txnRef;
+      document.getElementById('prev-paid').textContent = formatRM(paid);
+      document.getElementById('prev-balance').textContent = formatRM(balance);
+
+      const statusBadge = document.getElementById('prev-pay-status');
+      if (payStatus === 'PAID') {
+        statusBadge.textContent = 'PAID IN FULL';
+        statusBadge.className = 'status-pill status-paid';
+      } else {
+        statusBadge.textContent = 'DEPOSIT / PARTIAL';
+        statusBadge.className = 'status-pill status-partial';
+      }
+    }
+
+    document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value;
+    updateWhatsAppSummary(grandTotal);
+    fitPreviewToScreen();
+  }
+
+  // =========================================================
+  // A4 PDF DOWNLOAD & NATIVE iOS SAFARI SHARE FILE
+  // =========================================================
+  async function downloadPDF(shareMode = false) {
+    const mobileBtn = document.getElementById(shareMode ? 'mobile-btn-share' : 'mobile-btn-pdf');
+    const origMobileText = mobileBtn ? mobileBtn.textContent : '';
+    if (mobileBtn) {
+      mobileBtn.textContent = shareMode ? 'Preparing...' : 'Generating...';
+      mobileBtn.disabled = true;
+    }
+
+    // Save current document to dashboard before exporting
+    saveCurrentToDashboard(false);
+
+    const previewPanel = document.getElementById('preview-panel');
+    const wasHiddenOnMobile = previewPanel.classList.contains('mobile-hide');
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.remove('mobile-hide');
+    }
+
+    const isoDate = document.getElementById('docDate').value;
+    const fallbackNo = formatDocNumber(currentType, isoDate, 1);
+    const docNo = document.getElementById('docNo').value.trim() || fallbackNo;
+    const filename = `${docNo.replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf`;
+
+    const element = document.getElementById('document-preview');
+    const scaler = document.getElementById('preview-scaler');
+
+    const prevTransform = scaler.style.transform;
+    const prevHeight = scaler.style.height;
+    scaler.style.transform = 'none';
+    scaler.style.height = 'auto';
+
+    const opt = {
+      margin: [0, 0, 0, 0],
+      filename: filename,
+      image: { type: 'png', quality: 1.0 },
+      html2canvas: {
+        scale: 2,
+        useCORS: true,
+        width: 794,
+        windowWidth: 794,
+        scrollX: 0,
+        scrollY: 0
+      },
+      jsPDF: {
+        unit: 'mm',
+        format: 'a4',
+        orientation: 'portrait',
+        compress: true
+      },
+      pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+    };
+
+    try {
+      const worker = html2pdf().set(opt).from(element);
+
+      if (shareMode && navigator.canShare) {
+        const pdfBlob = await worker.outputPdf('blob');
+        const pdfFile = new File([pdfBlob], filename, { type: 'application/pdf' });
+
+        if (navigator.canShare({ files: [pdfFile] })) {
+          await navigator.share({
+            files: [pdfFile],
+            title: `${docNo} — Anwars Studio`,
+            text: document.getElementById('wa-summary-text').value
+          });
+        } else {
+          await worker.save();
+        }
+      } else {
+        await worker.save();
+      }
+
+      recordIssuedDocument();
+      syncDocNumberWithDateAndType();
+      renderPreview();
+    } catch (err) {
+      // Fallback to standard download if user cancels share sheet or share fails
+      if (err && err.name !== 'AbortError') {
+        await html2pdf().set(opt).from(element).save();
+      }
+    } finally {
+      scaler.style.transform = prevTransform;
+      scaler.style.height = prevHeight;
+      if (wasHiddenOnMobile) {
+        previewPanel.classList.add('mobile-hide');
+      } else {
+        fitPreviewToScreen();
+      }
+      if (mobileBtn) {
+        mobileBtn.textContent = origMobileText;
+        mobileBtn.disabled = false;
+      }
+    }
+  }
+
+  function printDocument() {
+    saveCurrentToDashboard(false);
+    const previewPanel = document.getElementById('preview-panel');
+    const wasHiddenOnMobile = previewPanel.classList.contains('mobile-hide');
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.remove('mobile-hide');
+    }
+
+    const scaler = document.getElementById('preview-scaler');
+    const prevTransform = scaler.style.transform;
+    const prevHeight = scaler.style.height;
+    scaler.style.transform = 'none';
+    scaler.style.height = 'auto';
+
+    window.print();
+
+    scaler.style.transform = prevTransform;
+    scaler.style.height = prevHeight;
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.add('mobile-hide');
+    } else {
+      fitPreviewToScreen();
+    }
+
+    recordIssuedDocument();
+    syncDocNumberWithDateAndType();
+    renderPreview();
+  }
+
+  window.addEventListener('resize', fitPreviewToScreen);
+  window.addEventListener('orientationchange', () => setTimeout(fitPreviewToScreen, 150));
+  window.onload = init;
+</script>
+</body>
+</html>
+
