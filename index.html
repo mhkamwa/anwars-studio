@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Anwars Studio — Sistem Penjanaan Dokumen (Quotation, Invoice & Resit)</title>
+<title>Anwars Studio — Document Generator (Quotation, Invoice & Receipt)</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root {
@@ -334,102 +334,102 @@
 <header>
   <div>
     <h1>ANWARS STUDIO</h1>
-    <span>Penjana Dokumen Rasmi (Quotation • Invoice • Resit)</span>
+    <span>Official Document Generator (Quotation • Invoice • Receipt)</span>
   </div>
   <div class="tabs">
     <button class="tab-btn" data-type="QUOTATION" onclick="switchDocType('QUOTATION')">Quotation</button>
     <button class="tab-btn" data-type="INVOICE" onclick="switchDocType('INVOICE')">Invoice</button>
-    <button class="tab-btn active" data-type="RECEIPT" onclick="switchDocType('RECEIPT')">Resit</button>
+    <button class="tab-btn active" data-type="RECEIPT" onclick="switchDocType('RECEIPT')">Receipt</button>
   </div>
 </header>
 
 <div class="container">
-  <!-- PANEL INPUT -->
+  <!-- INPUT PANEL -->
   <div class="editor-card">
-    <div class="section-title">1. Maklumat Dokumen</div>
+    <div class="section-title">1. Document Details</div>
     <div class="form-grid">
       <div class="form-group">
-        <label id="lbl-doc-no">No. Resit</label>
+        <label id="lbl-doc-no">Receipt No.</label>
         <input type="text" id="docNo" value="REC-2026-001" oninput="renderPreview()">
       </div>
       <div class="form-group">
-        <label>Tarikh Dikeluarkan / Semakan</label>
+        <label>Issue / Revision Date</label>
         <input type="date" id="docDate" onchange="renderPreview()">
       </div>
       <div class="form-group full" id="ref-group">
-        <label id="lbl-ref-no">No. Rujukan Invois / Sebut Harga</label>
-        <input type="text" id="refNo" value="INV-2026-001" placeholder="Contoh: INV-2026-001" oninput="renderPreview()">
+        <label id="lbl-ref-no">Invoice / Quotation Reference No.</label>
+        <input type="text" id="refNo" value="INV-2026-001" placeholder="e.g. INV-2026-001" oninput="renderPreview()">
       </div>
     </div>
 
-    <div class="section-title">2. Maklumat Pelanggan</div>
+    <div class="section-title">2. Client Information</div>
     <div class="form-grid">
       <div class="form-group full">
-        <label>Nama Pelanggan / Syarikat</label>
+        <label>Client / Company Name</label>
         <input type="text" id="clientName" value="Kelab Sukan & Rekreasi Seri Kembangan" oninput="renderPreview()">
       </div>
       <div class="form-group">
-        <label>No. Telefon</label>
+        <label>Phone Number</label>
         <input type="text" id="clientPhone" value="012-3456789" oninput="renderPreview()">
       </div>
       <div class="form-group">
-        <label>E-mel / Perhatian (Attn)</label>
-        <input type="text" id="clientAttn" value="En. Ahmad" oninput="renderPreview()">
+        <label>Email / Attention (Attn)</label>
+        <input type="text" id="clientAttn" value="Mr. Ahmad" oninput="renderPreview()">
       </div>
       <div class="form-group full">
-        <label>Alamat Pelanggan</label>
+        <label>Client Address</label>
         <textarea id="clientAddress" rows="2" oninput="renderPreview()">Seri Kembangan, 43300 Selangor</textarea>
       </div>
     </div>
 
-    <!-- BAHAGIAN KHUSUS RESIT -->
+    <!-- RECEIPT SPECIFIC SECTION -->
     <div id="receipt-controls">
-      <div class="section-title">3. Butiran Pembayaran (Resit)</div>
+      <div class="section-title">3. Payment Details (Receipt)</div>
       <div class="form-grid">
         <div class="form-group">
-          <label>Kaedah Bayaran</label>
+          <label>Payment Method</label>
           <select id="paymentMethod" onchange="renderPreview()">
             <option value="Online Transfer (FPX / IBG)">Online Transfer (FPX / IBG)</option>
             <option value="DuitNow QR">DuitNow QR</option>
             <option value="ToyyibPay Payment Gateway">ToyyibPay Payment Gateway</option>
-            <option value="Tunai (Cash)">Tunai (Cash)</option>
-            <option value="Kad Kredit / Debit">Kad Kredit / Debit</option>
+            <option value="Cash">Cash</option>
+            <option value="Credit / Debit Card">Credit / Debit Card</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Status Bayaran</label>
+          <label>Payment Status</label>
           <select id="paymentStatus" onchange="renderPreview()">
-            <option value="PAID">LUNAS / PAID</option>
+            <option value="PAID">PAID IN FULL</option>
             <option value="PARTIAL">DEPOSIT / PARTIAL</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Bayaran Diterima (RM)</label>
+          <label>Amount Paid (RM)</label>
           <input type="number" step="0.01" id="amountPaid" value="950.00" oninput="renderPreview()">
         </div>
         <div class="form-group">
-          <label>No. Rujukan Transaksi</label>
-          <input type="text" id="txnRef" value="TXN-8849201" placeholder="No. Resit Bank / ToyyibPay" oninput="renderPreview()">
+          <label>Transaction Reference No.</label>
+          <input type="text" id="txnRef" value="TXN-8849201" placeholder="Bank / ToyyibPay Ref No." oninput="renderPreview()">
         </div>
       </div>
     </div>
 
-    <div class="section-title">4. Senarai Item (Susun Atur Dinamik)</div>
+    <div class="section-title">4. Line Items (Variable Layout)</div>
     <div id="items-editor-list"></div>
-    <button type="button" class="btn-add" onclick="addItem()">+ Tambah Baris Item</button>
+    <button type="button" class="btn-add" onclick="addItem()">+ Add Item Row</button>
 
-    <div class="section-title">5. Terma & Syarat / Catatan</div>
+    <div class="section-title">5. Terms & Conditions / Notes</div>
     <div class="form-group">
       <textarea id="docNotes" rows="5" oninput="handleNotesEdit()"></textarea>
     </div>
 
     <div class="actions">
-      <button type="button" class="btn-primary" onclick="downloadPDF()">Muat Turun PDF</button>
-      <button type="button" class="btn-secondary" onclick="window.print()">Cetak Terus</button>
+      <button type="button" class="btn-primary" onclick="downloadPDF()">Download PDF</button>
+      <button type="button" class="btn-secondary" onclick="window.print()">Print Document</button>
     </div>
   </div>
 
-  <!-- PRATONTON DOKUMEN A4 -->
+  <!-- A4 DOCUMENT PREVIEW -->
   <div class="preview-wrapper">
     <div id="document-preview">
       <div>
@@ -439,330 +439,58 @@
             <h2>ANWARS STUDIO</h2>
             <p>Seri Kembangan, Selangor</p>
             <p>Tel: 012-2445018 / 018-3458687</p>
-            <p>E-mel: anwarsstudio@outlook.com</p>
+            <p>Email: anwarsstudio@outlook.com</p>
           </div>
           <div class="doc-badge">
             <h1 id="prev-doc-title">OFFICIAL RECEIPT</h1>
             <table class="doc-meta-table">
               <tr>
-                <td id="prev-no-label">No. Resit:</td>
+                <td id="prev-no-label">Receipt No.:</td>
                 <td><strong id="prev-doc-no">REC-2026-001</strong></td>
               </tr>
               <tr>
-                <td>Tarikh:</td>
+                <td>Date:</td>
                 <td id="prev-doc-date">25/12/2026</td>
               </tr>
               <tr id="prev-ref-row">
-                <td id="prev-ref-label">Rujukan:</td>
+                <td id="prev-ref-label">Reference:</td>
                 <td id="prev-ref-no">INV-2026-001</td>
               </tr>
             </table>
           </div>
         </div>
 
-        <!-- Pelanggan & Transaksi -->
+        <!-- Client & Payment Info -->
         <div class="client-and-payment" id="client-payment-grid">
           <div class="info-box">
-            <h4 id="prev-client-heading">Diterima Daripada</h4>
+            <h4 id="prev-client-heading">Received From</h4>
             <p><strong id="prev-client-name">Kelab Sukan & Rekreasi Seri Kembangan</strong></p>
-            <p id="prev-client-attn">U/P: En. Ahmad</p>
+            <p id="prev-client-attn">Attn: Mr. Ahmad</p>
             <p id="prev-client-address">Seri Kembangan, 43300 Selangor</p>
             <p id="prev-client-phone">Tel: 012-3456789</p>
           </div>
 
           <div class="info-box" id="prev-payment-box">
-            <h4>Maklumat Transaksi Pembayaran</h4>
-            <p><strong>Kaedah Bayaran:</strong> <span id="prev-pay-method">Online Transfer (FPX / IBG)</span></p>
-            <p><strong>No. Rujukan Transaksi:</strong> <span id="prev-txn-ref">TXN-8849201</span></p>
-            <p><strong>Status Bayaran:</strong> <span id="prev-pay-status" class="status-pill status-paid">LUNAS / PAID</span></p>
+            <h4>Payment Transaction Details</h4>
+            <p><strong>Payment Method:</strong> <span id="prev-pay-method">Online Transfer (FPX / IBG)</span></p>
+            <p><strong>Transaction Ref No.:</strong> <span id="prev-txn-ref">TXN-8849201</span></p>
+            <p><strong>Payment Status:</strong> <span id="prev-pay-status" class="status-pill status-paid">PAID IN FULL</span></p>
           </div>
         </div>
 
-        <!-- Jadual Item -->
+        <!-- Items Table -->
         <table class="items-table">
           <thead>
             <tr>
-              <th style="width: 42px;" class="center">Bil.</th>
-              <th>Perkara / Deskripsi Item</th>
-              <th style="width: 70px;" class="center">Kuantiti</th>
-              <th style="width: 115px;" class="num">Harga Unit (RM)</th>
-              <th style="width: 120px;" class="num">Jumlah (RM)</th>
+              <th style="width: 42px;" class="center">No.</th>
+              <th>Item / Description</th>
+              <th style="width: 70px;" class="center">Qty</th>
+              <th style="width: 115px;" class="num">Unit Price (RM)</th>
+              <th style="width: 120px;" class="num">Amount (RM)</th>
             </tr>
           </thead>
           <tbody id="prev-items-body"></tbody>
         </table>
 
-        <!-- Ringkasan Jumlah & Terma -->
+        <!-- Summary Totals & Terms -->
         <div class="summary-section">
-          <div class="notes-box">
-            <strong id="prev-notes-heading">Catatan / Pengesahan:</strong>
-            <div id="prev-notes"></div>
-          </div>
-
-          <table class="totals-table">
-            <tr class="grand-total">
-              <td>JUMLAH KESELURUHAN</td>
-              <td id="prev-total">RM 950.00</td>
-            </tr>
-            <tr class="paid-row" id="prev-paid-row">
-              <td>BAYARAN DITERIMA</td>
-              <td id="prev-paid">RM 950.00</td>
-            </tr>
-            <tr class="balance-row" id="prev-balance-row">
-              <td>BAKI PERLU DIBAYAR</td>
-              <td id="prev-balance">RM 0.00</td>
-            </tr>
-          </table>
-        </div>
-      </div>
-
-      <!-- Footer -->
-      <div class="doc-footer">
-        © 2026 Anwars Studio • Dokumen ini dijana secara rasmi oleh sistem pengurusan Anwars Studio.
-      </div>
-    </div>
-  </div>
-</div>
-
-<script>
-  let currentType = 'RECEIPT';
-
-  // Terma & Syarat berasingan bagi setiap jenis dokumen
-  const termsByDocType = {
-    QUOTATION: `1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit sebanyak 50% diperlukan bagi mengesahkan tempahan dan memulakan kerja reka bentuk / percetakan.\n3. Tempoh siap kerja adalah 7 – 14 hari bekerja selepas pengesahan artwork akhir dan penerimaan deposit.\n4. Sebarang pindaan selepas kelulusan artwork akhir adalah tertakluk kepada caj tambahan.`,
-    INVOICE: `1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan barangan dibuat.\n2. Pembayaran boleh dibuat melalui Online Transfer / DuitNow QR / ToyyibPay atas nama ANWARS STUDIO.\n3. Sila kemukakan resit / bukti pembayaran kepada pihak kami (012-2445018 / anwarsstudio@outlook.com) untuk tujuan pengesahan.\n4. Barangan yang telah ditempah khas (custom) tidak boleh dipulangkan selepas proses pengeluaran bermula.`,
-    RECEIPT: `Terima kasih atas urus niaga bersama Anwars Studio.\nResit rasmi ini dijana secara digital dan sah sebagai bukti penerimaan bayaran tanpa memerlukan tandatangan.`
-  };
-
-  let items = [
-    { desc: 'Custom Sublimation Jersey (Short Sleeve - Microfiber Eyelet)', qty: 20, price: 45.00 },
-    { desc: 'Caj Reka Bentuk & Susun Atur (Design Fee)', qty: 1, price: 50.00 }
-  ];
-
-  const docConfig = {
-    QUOTATION: {
-      title: 'QUOTATION',
-      noLabel: 'No. Sebut Harga:',
-      inputLabel: 'No. Quotation',
-      clientHeading: 'Kepada (Sebut Harga Untuk)',
-      notesHeading: 'Terma & Syarat:',
-      prefix: 'QTN'
-    },
-    INVOICE: {
-      title: 'INVOICE',
-      noLabel: 'No. Invois:',
-      inputLabel: 'No. Invoice',
-      clientHeading: 'Bil Kepada',
-      notesHeading: 'Terma & Syarat Pembayaran:',
-      prefix: 'INV',
-      refInputLabel: 'No. Rujukan Quotation',
-      refPrevLabel: 'No. Quotation:'
-    },
-    RECEIPT: {
-      title: 'OFFICIAL RECEIPT',
-      noLabel: 'No. Resit:',
-      inputLabel: 'No. Resit',
-      clientHeading: 'Diterima Daripada',
-      notesHeading: 'Catatan / Pengesahan:',
-      prefix: 'REC',
-      refInputLabel: 'No. Rujukan Invois / Sebut Harga',
-      refPrevLabel: 'Rujukan Invois:'
-    }
-  };
-
-  function init() {
-    const today = new Date().toISOString().split('T')[0];
-    document.getElementById('docDate').value = today;
-    renderItemsEditor();
-    switchDocType('RECEIPT');
-  }
-
-  function switchDocType(type) {
-    currentType = type;
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.classList.toggle('active', btn.dataset.type === type);
-    });
-
-    const cfg = docConfig[type];
-    document.getElementById('lbl-doc-no').textContent = cfg.inputLabel;
-    document.getElementById('prev-doc-title').textContent = cfg.title;
-    document.getElementById('prev-no-label').textContent = cfg.noLabel;
-    document.getElementById('prev-client-heading').textContent = cfg.clientHeading;
-    document.getElementById('prev-notes-heading').textContent = cfg.notesHeading;
-
-    // Muatkan Terma & Syarat khusus bagi dokumen yang dipilih
-    document.getElementById('docNotes').value = termsByDocType[type];
-
-    // Kemas kini prefix nombor dokumen secara automatik
-    const currentNo = document.getElementById('docNo').value;
-    const replacedNo = currentNo.replace(/^(QTN|INV|REC|JS)-/, cfg.prefix + '-');
-    document.getElementById('docNo').value = replacedNo;
-
-    // Papar / sembunyikan kawalan khusus Resit & Rujukan
-    const isReceipt = type === 'RECEIPT';
-    document.getElementById('receipt-controls').classList.toggle('hidden', !isReceipt);
-    document.getElementById('prev-payment-box').classList.toggle('hidden', !isReceipt);
-    document.getElementById('client-payment-grid').classList.toggle('single-col', !isReceipt);
-    document.getElementById('prev-paid-row').classList.toggle('hidden', !isReceipt);
-    document.getElementById('prev-balance-row').classList.toggle('hidden', !isReceipt);
-
-    document.getElementById('ref-group').classList.toggle('hidden', type === 'QUOTATION');
-    document.getElementById('prev-ref-row').classList.toggle('hidden', type === 'QUOTATION');
-
-    if (cfg.refInputLabel) {
-      document.getElementById('lbl-ref-no').textContent = cfg.refInputLabel;
-      document.getElementById('prev-ref-label').textContent = cfg.refPrevLabel;
-    }
-
-    renderPreview();
-  }
-
-  function handleNotesEdit() {
-    termsByDocType[currentType] = document.getElementById('docNotes').value;
-    renderPreview();
-  }
-
-  function renderItemsEditor() {
-    const container = document.getElementById('items-editor-list');
-    container.innerHTML = '';
-
-    items.forEach((item, index) => {
-      const div = document.createElement('div');
-      div.className = 'item-row-editor';
-      div.innerHTML = `
-        <div style="font-size:0.78rem; font-weight:700; color:#475569;">
-          Item #${index + 1}
-          ${items.length > 1 ? `<button type="button" class="btn-remove" onclick="removeItem(${index})">Buang</button>` : ''}
-        </div>
-        <input type="text" placeholder="Deskripsi item / perkhidmatan" value="${escapeHtml(item.desc)}" oninput="updateItem(${index}, 'desc', this.value)" style="margin-top:6px;">
-        <div class="item-row-grid">
-          <div>
-            <label>Kuantiti</label>
-            <input type="number" min="1" value="${item.qty}" oninput="updateItem(${index}, 'qty', this.value)">
-          </div>
-          <div style="grid-column: span 2;">
-            <label>Harga Seunit (RM)</label>
-            <input type="number" step="0.01" min="0" value="${item.price}" oninput="updateItem(${index}, 'price', this.value)">
-          </div>
-        </div>
-      `;
-      container.appendChild(div);
-    });
-  }
-
-  function addItem() {
-    items.push({ desc: '', qty: 1, price: 0 });
-    renderItemsEditor();
-    renderPreview();
-  }
-
-  function removeItem(index) {
-    items.splice(index, 1);
-    renderItemsEditor();
-    renderPreview();
-  }
-
-  function updateItem(index, field, value) {
-    if (field === 'qty' || field === 'price') {
-      items[index][field] = parseFloat(value) || 0;
-    } else {
-      items[index][field] = value;
-    }
-    renderPreview();
-  }
-
-  function formatDateMY(isoDate) {
-    if (!isoDate) return '-';
-    const parts = isoDate.split('-');
-    return `${parts[2]}/${parts[1]}/${parts[0]}`;
-  }
-
-  function formatRM(num) {
-    return 'RM ' + (parseFloat(num) || 0).toFixed(2);
-  }
-
-  function escapeHtml(str) {
-    return String(str).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-  }
-
-  function renderPreview() {
-    const docNo = document.getElementById('docNo').value.trim() || 'DOC-001';
-    const docDate = document.getElementById('docDate').value;
-    const refNo = document.getElementById('refNo').value.trim();
-
-    document.getElementById('prev-doc-no').textContent = docNo;
-    document.getElementById('prev-doc-date').textContent = formatDateMY(docDate);
-    document.getElementById('prev-ref-no').textContent = refNo || '-';
-
-    document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value;
-    const attn = document.getElementById('clientAttn').value.trim();
-    document.getElementById('prev-client-attn').textContent = attn ? `U/P: ${attn}` : '';
-    document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value;
-    document.getElementById('prev-client-phone').textContent = 'Tel: ' + document.getElementById('clientPhone').value;
-
-    const tbody = document.getElementById('prev-items-body');
-    tbody.innerHTML = '';
-    let grandTotal = 0;
-
-    items.forEach((item, idx) => {
-      const lineTotal = (item.qty || 0) * (item.price || 0);
-      grandTotal += lineTotal;
-
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="center">${idx + 1}</td>
-        <td>${escapeHtml(item.desc || '-')}</td>
-        <td class="center">${item.qty}</td>
-        <td class="num">${(item.price || 0).toFixed(2)}</td>
-        <td class="num">${lineTotal.toFixed(2)}</td>
-      `;
-      tbody.appendChild(tr);
-    });
-
-    document.getElementById('prev-total').textContent = formatRM(grandTotal);
-
-    if (currentType === 'RECEIPT') {
-      const payMethod = document.getElementById('paymentMethod').value;
-      const payStatus = document.getElementById('paymentStatus').value;
-      const txnRef = document.getElementById('txnRef').value.trim() || '-';
-      const paid = parseFloat(document.getElementById('amountPaid').value) || 0;
-      const balance = Math.max(0, grandTotal - paid);
-
-      document.getElementById('prev-pay-method').textContent = payMethod;
-      document.getElementById('prev-txn-ref').textContent = txnRef;
-      document.getElementById('prev-paid').textContent = formatRM(paid);
-      document.getElementById('prev-balance').textContent = formatRM(balance);
-
-      const statusBadge = document.getElementById('prev-pay-status');
-      if (payStatus === 'PAID') {
-        statusBadge.textContent = 'LUNAS / PAID';
-        statusBadge.className = 'status-pill status-paid';
-      } else {
-        statusBadge.textContent = 'DEPOSIT / PARTIAL';
-        statusBadge.className = 'status-pill status-partial';
-      }
-    }
-
-    document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value;
-  }
-
-  function downloadPDF() {
-    const docNo = document.getElementById('docNo').value.trim() || 'REC-2026-001';
-    const filename = `${docNo.replace(/[^a-zA-Z0-9-_]/g, '_')}.pdf`;
-    const element = document.getElementById('document-preview');
-
-    const opt = {
-      margin: 0,
-      filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
-      html2canvas: { scale: 2, useCORS: true },
-      jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-    };
-
-    html2pdf().set(opt).from(element).save();
-  }
-
-  window.onload = init;
-</script>
-</body>
-</html>
