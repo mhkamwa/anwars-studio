@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Anwars Studio — Document Generator (Quotation, Invoice & Receipt)</title>
+<title>Anwars Studio — Document Generator</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
   :root {
@@ -18,263 +18,370 @@
     --text: #1e293b;
     --muted: #64748b;
     --success: #059669;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
   }
 
   * {
     box-sizing: border-box;
-    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     -webkit-tap-highlight-color: transparent;
   }
 
-  html, body {
-    margin: 0;
-    padding: 0;
-    background: var(--bg);
-    color: var(--text);
+  html {
     width: 100%;
     overflow-x: hidden;
     -webkit-text-size-adjust: 100%;
+    background: var(--primary);
   }
 
-  /* Header Bar */
+  body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    min-height: 100dvh;
+    overflow-x: hidden;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  /* Sticky Mobile-Friendly App Header */
   header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
     background: var(--primary);
     color: #fff;
-    padding: calc(12px + env(safe-area-inset-top)) 16px 14px;
+    padding: calc(10px + var(--safe-top)) 14px 12px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.18);
+  }
+
+  .header-inner {
+    max-width: 1380px;
+    margin: 0 auto;
     display: flex;
     justify-content: space-between;
     align-items: center;
-    flex-wrap: wrap;
     gap: 12px;
   }
-  header h1 { margin: 0; font-size: 1.15rem; letter-spacing: 0.5px; }
-  header span { font-size: 0.8rem; color: #94a3b8; display: block; margin-top: 2px; }
 
-  /* Mode Switcher Tabs */
+  .brand-title h1 {
+    margin: 0;
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+  }
+  .brand-title span {
+    font-size: 0.75rem;
+    color: #94a3b8;
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* iOS Segmented Control Tabs */
   .tabs {
-    display: flex;
-    background: #1e293b;
-    padding: 4px;
-    border-radius: 8px;
-    gap: 4px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    background: rgba(255, 255, 255, 0.12);
+    padding: 3px;
+    border-radius: 10px;
+    gap: 3px;
   }
   .tab-btn {
     background: transparent;
     border: none;
     color: #cbd5e1;
-    padding: 9px 14px;
-    border-radius: 6px;
+    padding: 8px 12px;
+    border-radius: 8px;
     cursor: pointer;
     font-weight: 600;
-    font-size: 0.88rem;
-    transition: all 0.2s;
+    font-size: 0.85rem;
+    min-height: 36px;
+    transition: all 0.18s ease;
     touch-action: manipulation;
   }
   .tab-btn.active {
-    background: var(--accent);
-    color: #fff;
+    background: #ffffff;
+    color: var(--primary);
+    box-shadow: 0 1px 4px rgba(0,0,0,0.2);
   }
 
-  /* Layout Container */
-  .container {
-    max-width: 1380px;
-    margin: 16px auto;
-    padding: 0 12px calc(24px + env(safe-area-inset-bottom));
+  /* Mobile View Switcher (Form vs Preview) */
+  .mobile-view-bar {
+    display: none;
+    background: #e2e8f0;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .mobile-view-switch {
     display: grid;
-    grid-template-columns: 440px 1fr;
+    grid-template-columns: 1fr 1fr;
+    background: #cbd5e1;
+    padding: 3px;
+    border-radius: 9px;
+    gap: 4px;
+  }
+  .view-switch-btn {
+    border: none;
+    background: transparent;
+    color: #334155;
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 8px;
+    border-radius: 7px;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .view-switch-btn.active {
+    background: #ffffff;
+    color: var(--accent);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+  }
+
+  /* Main Layout Container */
+  .container {
+    width: 100%;
+    max-width: 1380px;
+    margin: 14px auto;
+    padding: 0 12px calc(24px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: 430px minmax(0, 1fr);
     gap: 20px;
     align-items: start;
   }
 
-  /* Editor Panel */
+  /* Editor Card */
   .editor-card {
+    width: 100%;
+    min-width: 0;
     background: var(--card);
-    border-radius: 12px;
-    padding: 16px;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    border-radius: 14px;
+    padding: 14px;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
     border: 1px solid var(--border);
   }
+
   .section-title {
-    font-size: 0.8rem;
+    font-size: 0.76rem;
     text-transform: uppercase;
     letter-spacing: 0.6px;
     color: var(--muted);
     margin: 18px 0 10px;
-    padding-bottom: 5px;
+    padding-bottom: 6px;
     border-bottom: 1px solid #e2e8f0;
     font-weight: 700;
   }
-  .section-title:first-child { margin-top: 0; }
+  .section-title:first-child { margin-top: 2px; }
 
-  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .form-group { margin-bottom: 10px; }
-  .form-group.full { grid-column: 1 / -1; }
-  label { display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+  .form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 10px;
+  }
+  .form-group {
+    margin-bottom: 10px;
+    min-width: 0;
+  }
+  .form-group.full {
+    grid-column: 1 / -1;
+  }
+  label {
+    display: block;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 5px;
+    color: #334155;
+  }
 
+  /* iOS Safari Native Input Normalization */
   input, select, textarea {
+    display: block;
     width: 100%;
-    padding: 10px 11px;
+    max-width: 100%;
+    min-width: 0;
+    height: 44px;
+    padding: 10px 12px;
     border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 0.92rem;
+    border-radius: 10px;
+    font-size: 16px; /* Prevents Safari iOS auto-zoom */
+    line-height: 1.3;
     background: #fff;
     color: var(--text);
     -webkit-appearance: none;
     appearance: none;
   }
+
+  textarea {
+    height: auto;
+    min-height: 68px;
+    resize: vertical;
+  }
+
   select {
-    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+    background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23475569' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
     background-repeat: no-repeat;
-    background-position: right 10px center;
+    background-position: right 12px center;
     background-size: 16px;
-    padding-right: 32px;
+    padding-right: 36px;
   }
+
   input[type="date"] {
-    min-height: 42px;
+    display: flex;
+    align-items: center;
   }
+
   input:focus, select:focus, textarea:focus {
     outline: none;
     border-color: var(--accent);
-    box-shadow: 0 0 0 2px rgba(37,99,235,0.15);
+    box-shadow: 0 0 0 3px rgba(37,99,235,0.16);
   }
 
-  /* Running number helper bar */
+  /* Running Number Row */
   .docno-row {
     display: flex;
-    gap: 6px;
+    gap: 8px;
     align-items: center;
+    width: 100%;
+  }
+  .docno-row input {
+    flex: 1;
+    min-width: 0;
   }
   .btn-next-no {
-    background: #f1f5f9;
-    border: 1px solid var(--border);
-    color: #334155;
-    border-radius: 8px;
-    padding: 0 10px;
-    height: 42px;
-    font-size: 0.78rem;
+    flex-shrink: 0;
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: var(--accent);
+    border-radius: 10px;
+    padding: 0 14px;
+    height: 44px;
+    font-size: 0.9rem;
     font-weight: 700;
     cursor: pointer;
-    white-space: nowrap;
     touch-action: manipulation;
   }
   .btn-next-no:active {
-    background: #e2e8f0;
+    background: #dbeafe;
   }
 
   /* Dynamic Items List in Editor */
   .item-row-editor {
     background: #f8fafc;
     border: 1px solid #e2e8f0;
-    border-radius: 8px;
-    padding: 10px;
+    border-radius: 10px;
+    padding: 12px;
     margin-bottom: 10px;
-    position: relative;
   }
   .item-row-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    font-size: 0.8rem;
+    font-size: 0.82rem;
     font-weight: 700;
     color: #475569;
   }
   .item-row-grid {
     display: grid;
-    grid-template-columns: 90px 1fr;
-    gap: 8px;
+    grid-template-columns: 96px minmax(0, 1fr);
+    gap: 10px;
     margin-top: 8px;
   }
   .btn-remove {
     background: #fee2e2;
     color: #dc2626;
     border: none;
-    border-radius: 6px;
-    padding: 4px 10px;
-    font-size: 0.78rem;
+    border-radius: 7px;
+    padding: 6px 11px;
+    font-size: 0.8rem;
     cursor: pointer;
     font-weight: 600;
     touch-action: manipulation;
   }
   .btn-add {
     width: 100%;
+    height: 44px;
     background: #eff6ff;
     color: var(--accent);
-    border: 1px dashed var(--accent);
-    padding: 10px;
-    border-radius: 8px;
-    font-weight: 600;
-    font-size: 0.9rem;
+    border: 1.5px dashed var(--accent);
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 0.92rem;
     cursor: pointer;
     margin-top: 4px;
     touch-action: manipulation;
   }
   .btn-add:active { background: #dbeafe; }
 
-  /* Action Buttons */
+  /* Desktop Action Buttons */
   .actions {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 10px;
     margin-top: 18px;
   }
+  .btn-primary, .btn-secondary {
+    height: 46px;
+    border: none;
+    border-radius: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    font-size: 0.95rem;
+    touch-action: manipulation;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
   .btn-primary {
     background: var(--accent);
     color: #fff;
-    border: none;
-    padding: 12px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.95rem;
-    touch-action: manipulation;
   }
-  .btn-primary:hover, .btn-primary:active { background: var(--accent-hover); }
+  .btn-primary:active { background: var(--accent-hover); }
   .btn-secondary {
-    background: #0f172a;
+    background: var(--primary);
     color: #fff;
-    border: none;
-    padding: 12px;
-    border-radius: 8px;
-    font-weight: 600;
-    cursor: pointer;
-    font-size: 0.95rem;
-    touch-action: manipulation;
   }
 
-  /* Preview Label on Mobile */
+  /* Preview Column */
+  .preview-column {
+    width: 100%;
+    min-width: 0;
+  }
+
   .preview-label-bar {
-    display: none;
-    font-size: 0.78rem;
+    font-size: 0.76rem;
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
     color: var(--muted);
-    margin: 4px 0 8px;
+    margin: 0 0 8px;
     text-align: center;
   }
 
   /* A4 Preview Wrapper */
   .preview-wrapper {
+    width: 100%;
     background: #cbd5e1;
-    padding: 16px;
-    border-radius: 12px;
+    padding: 14px;
+    border-radius: 14px;
+    overflow: hidden;
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    overflow: hidden;
   }
 
   .preview-scaler {
-    width: 210mm;
+    width: 794px; /* Exact A4 width at 96 DPI */
     transform-origin: top left;
+    flex-shrink: 0;
   }
 
-  /* Printable A4 Sheet (Exact 210mm x 297mm) */
+  /* Printable A4 Sheet (Exact 210mm x 297mm -> 794px x 1122px) */
   #document-preview {
-    width: 210mm;
-    min-height: 296.5mm;
+    width: 794px;
+    min-height: 1120px;
     background: #ffffff;
-    padding: 16mm 18mm 14mm;
+    padding: 58px 64px 50px;
     box-shadow: 0 10px 25px rgba(0,0,0,0.15);
     color: #0f172a;
     display: flex;
@@ -410,42 +517,75 @@
 
   .hidden { display: none !important; }
 
-  /* Mobile & iOS Safari Responsive Adjustments */
+  /* Sticky Bottom Action Bar for Mobile */
+  .mobile-bottom-bar {
+    display: none;
+  }
+
+  /* =========================================================
+     SAFARI MOBILE & TABLET RATIO OPTIMIZATION
+     ========================================================= */
   @media (max-width: 1024px) {
-    .container {
-      grid-template-columns: 1fr;
-      gap: 14px;
+    .header-inner {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 10px;
     }
-    .preview-label-bar {
+    .brand-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+    .tabs {
+      width: 100%;
+    }
+    .mobile-view-bar {
       display: block;
+    }
+    .container {
+      grid-template-columns: minmax(0, 1fr);
+      margin: 10px auto;
+      padding: 0 10px calc(86px + var(--safe-bottom));
+      gap: 12px;
+    }
+    .editor-card .actions {
+      display: none; /* Replaced by thumb-friendly sticky bottom bar */
+    }
+    .mobile-hide {
+      display: none !important;
+    }
+    .preview-wrapper {
+      padding: 8px;
+      border-radius: 12px;
+    }
+    .mobile-bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 60;
+      background: rgba(255, 255, 255, 0.94);
+      -webkit-backdrop-filter: blur(12px);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      padding: 10px 12px calc(10px + var(--safe-bottom));
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 8px;
     }
   }
 
-  @media (max-width: 640px) {
-    header {
-      flex-direction: column;
-      align-items: stretch;
-      text-align: center;
-    }
-    .tabs {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      width: 100%;
-    }
-    .tab-btn {
-      padding: 10px 6px;
-      font-size: 0.85rem;
+  @media (max-width: 480px) {
+    .brand-title span {
+      display: none;
     }
     .form-grid {
-      grid-template-columns: 1fr;
-      gap: 8px;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 6px;
     }
-    /* Prevent iOS Safari auto-zoom on input focus */
-    input, select, textarea {
-      font-size: 16px !important;
-    }
-    .preview-wrapper {
-      padding: 10px;
+    .editor-card {
+      padding: 12px;
+      border-radius: 12px;
     }
   }
 
@@ -462,7 +602,12 @@
       margin: 0;
       padding: 0;
     }
-    header, .editor-card, .preview-label-bar { display: none !important; }
+    header, .mobile-view-bar, .editor-card, .preview-label-bar, .mobile-bottom-bar {
+      display: none !important;
+    }
+    .preview-column {
+      display: block !important;
+    }
     .container {
       margin: 0;
       padding: 0;
@@ -492,20 +637,30 @@
 <body>
 
 <header>
-  <div>
-    <h1>ANWARS STUDIO</h1>
-    <span>Official Document Generator (Quotation • Invoice • Receipt)</span>
-  </div>
-  <div class="tabs">
-    <button class="tab-btn" data-type="QUOTATION" onclick="switchDocType('QUOTATION')">Quotation</button>
-    <button class="tab-btn" data-type="INVOICE" onclick="switchDocType('INVOICE')">Invoice</button>
-    <button class="tab-btn active" data-type="RECEIPT" onclick="switchDocType('RECEIPT')">Receipt</button>
+  <div class="header-inner">
+    <div class="brand-title">
+      <h1>ANWARS STUDIO</h1>
+      <span>Quotation • Invoice • Receipt</span>
+    </div>
+    <div class="tabs">
+      <button class="tab-btn" data-type="QUOTATION" onclick="switchDocType('QUOTATION')">Quotation</button>
+      <button class="tab-btn" data-type="INVOICE" onclick="switchDocType('INVOICE')">Invoice</button>
+      <button class="tab-btn active" data-type="RECEIPT" onclick="switchDocType('RECEIPT')">Receipt</button>
+    </div>
   </div>
 </header>
 
+<!-- Mobile Ratio View Toggle -->
+<div class="mobile-view-bar">
+  <div class="mobile-view-switch">
+    <button type="button" class="view-switch-btn active" id="btn-view-form" onclick="setMobileView('form')">1. Edit Details</button>
+    <button type="button" class="view-switch-btn" id="btn-view-preview" onclick="setMobileView('preview')">2. Preview A4</button>
+  </div>
+</div>
+
 <div class="container">
   <!-- INPUT PANEL -->
-  <div class="editor-card">
+  <div class="editor-card" id="editor-panel">
     <div class="section-title">1. Document Details</div>
     <div class="form-grid">
       <div class="form-group">
@@ -587,14 +742,14 @@
     </div>
 
     <div class="actions">
-      <button type="button" class="btn-primary" id="btn-download-pdf" onclick="downloadPDF()">Download PDF (A4)</button>
+      <button type="button" class="btn-primary" onclick="downloadPDF()">Download PDF (A4)</button>
       <button type="button" class="btn-secondary" onclick="printDocument()">Print A4</button>
     </div>
   </div>
 
   <!-- A4 DOCUMENT PREVIEW -->
-  <div>
-    <div class="preview-label-bar">Live A4 Document Preview</div>
+  <div class="preview-column mobile-hide" id="preview-panel">
+    <div class="preview-label-bar">Live A4 Document Preview (210mm × 297mm)</div>
     <div class="preview-wrapper" id="preview-wrapper">
       <div class="preview-scaler" id="preview-scaler">
         <div id="document-preview">
@@ -703,8 +858,15 @@
   </div>
 </div>
 
+<!-- Sticky Bottom Bar for Safari Mobile -->
+<div class="mobile-bottom-bar">
+  <button type="button" class="btn-primary" id="mobile-btn-pdf" onclick="downloadPDF()">Download PDF (A4)</button>
+  <button type="button" class="btn-secondary" onclick="printDocument()">Print A4</button>
+</div>
+
 <script>
   let currentType = 'RECEIPT';
+  let mobileView = 'form';
 
   // Official anwars studio (003126972-T) Vector Logo matching Asset 2_3.png
   const BRAND_LOGO_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1180 155" width="1180" height="155">
@@ -756,6 +918,30 @@
       refPrevLabel: 'Invoice Ref.:'
     }
   };
+
+  // Switch between Form and Preview on Mobile Safari
+  function setMobileView(view) {
+    mobileView = view;
+    const editorPanel = document.getElementById('editor-panel');
+    const previewPanel = document.getElementById('preview-panel');
+    const btnForm = document.getElementById('btn-view-form');
+    const btnPreview = document.getElementById('btn-view-preview');
+
+    if (view === 'preview') {
+      editorPanel.classList.add('mobile-hide');
+      previewPanel.classList.remove('mobile-hide');
+      btnForm.classList.remove('active');
+      btnPreview.classList.add('active');
+      renderPreview();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    } else {
+      previewPanel.classList.add('mobile-hide');
+      editorPanel.classList.remove('mobile-hide');
+      btnPreview.classList.remove('active');
+      btnForm.classList.add('active');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
 
   // Running Number Helpers (QUOYYYYMMDD-xxx, INVYYYYMMDD-xxx, REYYYYMMDD-xxx)
   function getDateCompact(isoDate) {
@@ -851,7 +1037,7 @@
     const style = window.getComputedStyle(wrapper);
     const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
     const availableWidth = wrapper.clientWidth - padX;
-    const docWidth = preview.offsetWidth;
+    const docWidth = 794; // Fixed A4 width in px
 
     if (availableWidth < docWidth && availableWidth > 0) {
       const scale = availableWidth / docWidth;
@@ -861,7 +1047,7 @@
       wrapper.style.justifyContent = 'flex-start';
     } else {
       scaler.style.transform = 'none';
-      scaler.style.width = '210mm';
+      scaler.style.width = `${docWidth}px`;
       scaler.style.height = 'auto';
       wrapper.style.justifyContent = 'center';
     }
@@ -1041,10 +1227,19 @@
   }
 
   function downloadPDF() {
-    const btn = document.getElementById('btn-download-pdf');
-    const originalText = btn.textContent;
-    btn.textContent = 'Generating A4 PDF...';
-    btn.disabled = true;
+    const mobileBtn = document.getElementById('mobile-btn-pdf');
+    const origMobileText = mobileBtn ? mobileBtn.textContent : '';
+    if (mobileBtn) {
+      mobileBtn.textContent = 'Generating A4...';
+      mobileBtn.disabled = true;
+    }
+
+    // Ensure preview panel is rendered in DOM if currently hidden on mobile
+    const previewPanel = document.getElementById('preview-panel');
+    const wasHiddenOnMobile = previewPanel.classList.contains('mobile-hide');
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.remove('mobile-hide');
+    }
 
     const isoDate = document.getElementById('docDate').value;
     const fallbackNo = formatDocNumber(currentType, isoDate, 1);
@@ -1060,11 +1255,10 @@
     scaler.style.transform = 'none';
     scaler.style.height = 'auto';
 
-    // Exact A4 width in px at 96dpi = 794px, height = 1122px
     const opt = {
       margin: [0, 0, 0, 0],
       filename: filename,
-      image: { type: 'jpeg', quality: 0.98 },
+      image: { type: 'png', quality: 1.0 },
       html2canvas: {
         scale: 2,
         useCORS: true,
@@ -1085,10 +1279,16 @@
     html2pdf().set(opt).from(element).save().then(() => {
       scaler.style.transform = prevTransform;
       scaler.style.height = prevHeight;
-      fitPreviewToScreen();
+      if (wasHiddenOnMobile) {
+        previewPanel.classList.add('mobile-hide');
+      } else {
+        fitPreviewToScreen();
+      }
 
-      btn.textContent = originalText;
-      btn.disabled = false;
+      if (mobileBtn) {
+        mobileBtn.textContent = origMobileText;
+        mobileBtn.disabled = false;
+      }
 
       // Advance running number for next document on the same date
       recordIssuedDocument();
@@ -1097,13 +1297,25 @@
     }).catch(() => {
       scaler.style.transform = prevTransform;
       scaler.style.height = prevHeight;
-      fitPreviewToScreen();
-      btn.textContent = originalText;
-      btn.disabled = false;
+      if (wasHiddenOnMobile) {
+        previewPanel.classList.add('mobile-hide');
+      } else {
+        fitPreviewToScreen();
+      }
+      if (mobileBtn) {
+        mobileBtn.textContent = origMobileText;
+        mobileBtn.disabled = false;
+      }
     });
   }
 
   function printDocument() {
+    const previewPanel = document.getElementById('preview-panel');
+    const wasHiddenOnMobile = previewPanel.classList.contains('mobile-hide');
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.remove('mobile-hide');
+    }
+
     const scaler = document.getElementById('preview-scaler');
     const prevTransform = scaler.style.transform;
     const prevHeight = scaler.style.height;
@@ -1114,7 +1326,11 @@
 
     scaler.style.transform = prevTransform;
     scaler.style.height = prevHeight;
-    fitPreviewToScreen();
+    if (wasHiddenOnMobile) {
+      previewPanel.classList.add('mobile-hide');
+    } else {
+      fitPreviewToScreen();
+    }
 
     recordIssuedDocument();
     syncDocNumberWithDateAndType();
@@ -1127,3 +1343,4 @@
 </script>
 </body>
 </html>
+
