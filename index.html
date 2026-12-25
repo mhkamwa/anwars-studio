@@ -828,9 +828,9 @@
     ];
 
     var defaultNotes = {
-      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
-      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
-      JOBSHEET: '1. Sila semak spesifikasi saiz, warna kod CMYK/Pantone dan posisi logo sebelum cetak.\n2. Pastikan kawalan kualiti (QC) jahitan dan cetakan disahkan sebelum pembungkusan.'
+      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
+      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
+      JOBSHEET: '1. Sila semak spesifikasi saiz, warna kod CMYK/Pantone dan posisi logo sebelum cetak.\\n2. Pastikan kawalan kualiti (QC) jahitan dan cetakan disahkan sebelum pembungkusan.'
     };
 
     function getStorage(key, fallback) {
@@ -975,18 +975,18 @@
 
         html += '<div class="form-group">';
         html += '<label>Deskripsi Item / Kerja</label>';
-        html += '<input type="text" value="' + escapeAttr(item.desc || '') + '" placeholder="Nama produk atau perkhidmatan" oninput="updateItem(' + idx + ', 'desc', this.value)" />';
+        html += '<input type="text" value="' + escapeAttr(item.desc || '') + '" placeholder="Nama produk atau perkhidmatan" oninput="updateItem(' + idx + ', \'desc\', this.value)" />';
         html += '</div>';
 
         html += '<div class="grid-2">';
         html += '<div class="form-group" style="margin-bottom:0;">';
         html += '<label>Kuantiti</label>';
-        html += '<input type="number" value="' + item.qty + '" min="1" step="1" oninput="updateItem(' + idx + ', 'qty', this.value)" />';
+        html += '<input type="number" value="' + item.qty + '" min="1" step="1" oninput="updateItem(' + idx + ', \'qty\', this.value)" />';
         html += '</div>';
 
         html += '<div class="form-group" style="margin-bottom:0;' + (isJobsheet ? 'display:none;' : '') + '">';
         html += '<label>Harga Seunit (RM)</label>';
-        html += '<input type="number" value="' + item.price + '" min="0" step="0.01" oninput="updateItem(' + idx + ', 'price', this.value)" />';
+        html += '<input type="number" value="' + item.price + '" min="0" step="0.01" oninput="updateItem(' + idx + ', \'price\', this.value)" />';
         html += '</div>';
         html += '</div></div>';
       }
