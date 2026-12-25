@@ -247,6 +247,18 @@
       border: 1px solid var(--primary);
     }
 
+    .btn-inv {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+
+    .btn-rec {
+      background: #f3e8ff;
+      color: #6b21a8;
+      border: 1px solid #d8b4fe;
+    }
+
     .btn-danger {
       background: #fee2e2;
       color: #b91c1c;
@@ -506,6 +518,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
+      flex-wrap: wrap;
       padding: 10px 0;
       border-bottom: 1px solid #e2e8f0;
       gap: 8px;
@@ -513,6 +526,12 @@
 
     .record-item:last-child {
       border-bottom: none;
+    }
+
+    .record-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
     }
 
     .badge {
@@ -1158,167 +1177,5 @@
         html += escapeHtml(r.clientName) + ' • ' + formatDisplayDate(r.docDate);
         html += ' • <strong>RM ' + total.toFixed(2) + '</strong>';
         html += '</div></div>';
-        html += '<div style="display:flex; gap:6px;">';
-        html += '<button type="button" class="btn btn-outline btn-sm" onclick="loadRecord(' + idx + ')">Buka</button>';
-        html += '<button type="button" class="btn btn-danger" onclick="deleteRecord(' + idx + ')">X</button>';
-        html += '</div></div>';
-      }
-      container.innerHTML = html;
-    }
-
-    function loadRecord(idx) {
-      var records = getStorage('anwars_records_v1', []);
-      var r = records[idx];
-      if (!r) return;
-
-      var targetType = (r.docType === 'JOBSHEET') ? 'RECEIPT' : r.docType;
-      setDocType(targetType);
-      document.getElementById('docNumber').value = r.docNumber;
-      document.getElementById('docDate').value = r.docDate;
-      document.getElementById('validDate').value = r.validDate;
-      document.getElementById('clientName').value = r.clientName;
-      document.getElementById('clientPhone').value = r.clientPhone || '';
-      document.getElementById('clientAddress').value = r.clientAddress || '';
-      document.getElementById('recMethod').value = r.recMethod || '';
-      document.getElementById('recRef').value = r.recRef || '';
-      items = JSON.parse(JSON.stringify(r.items));
-      document.getElementById('discountAmount').value = r.discount || 0;
-      document.getElementById('depositAmount').value = r.deposit || 0;
-      document.getElementById('docNotes').value = r.notes || '';
-
-      renderItemsEditor();
-      renderPreview();
-      switchTab('editor');
-    }
-
-    function deleteRecord(idx) {
-      var records = getStorage('anwars_records_v1', []);
-      records.splice(idx, 1);
-      setStorage('anwars_records_v1', records);
-      renderRecordsList();
-    }
-
-    function clearAllRecords() {
-      if (!confirm('Padam semua rekod dokumen yang disimpan?')) return;
-      try {
-        localStorage.removeItem('anwars_records_v1');
-      } catch (e) {}
-      renderRecordsList();
-    }
-
-    function saveSettings() {
-      var cfg = {
-        name: document.getElementById('setCompName').value,
-        ssm: document.getElementById('setCompSsm').value,
-        addr: document.getElementById('setCompAddr').value,
-        contact: document.getElementById('setCompContact').value,
-        bank: document.getElementById('setBankInfo').value
-      };
-      setStorage('anwars_settings_v1', cfg);
-      applySettings(cfg);
-      alert('Tetapan syarikat dikemas kini.');
-    }
-
-    function loadSettings() {
-      var cfg = getStorage('anwars_settings_v1', null);
-      if (cfg) {
-        document.getElementById('setCompName').value = cfg.name;
-        document.getElementById('setCompSsm').value = cfg.ssm;
-        document.getElementById('setCompAddr').value = cfg.addr;
-        document.getElementById('setCompContact').value = cfg.contact;
-        document.getElementById('setBankInfo').value = cfg.bank;
-        applySettings(cfg);
-      } else {
-        applySettings({
-          name: document.getElementById('setCompName').value,
-          ssm: document.getElementById('setCompSsm').value,
-          addr: document.getElementById('setCompAddr').value,
-          contact: document.getElementById('setCompContact').value,
-          bank: document.getElementById('setBankInfo').value
-        });
-      }
-    }
-
-    function applySettings(cfg) {
-      document.getElementById('prev-comp-name').textContent = cfg.name;
-      document.getElementById('prev-comp-ssm').textContent = cfg.ssm;
-      document.getElementById('prev-comp-addr').textContent = cfg.addr;
-      document.getElementById('prev-comp-contact').textContent = cfg.contact;
-      document.getElementById('prev-bank-info').textContent = cfg.bank;
-    }
-
-    function numberToMalayWords(amount) {
-      if (amount === 0) return 'Sifar Sahaja';
-      var ones = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Lapan', 'Sembilan'];
-      function convertThreeDigits(n) {
-        var str = '';
-        if (n >= 100) {
-          var h = Math.floor(n / 100);
-          str += (h === 1 ? 'Seratus ' : ones[h] + ' Ratus ');
-          n %= 100;
-        }
-        if (n >= 20) {
-          str += ones[Math.floor(n / 10)] + ' Puluh ';
-          n %= 10;
-        } else if (n >= 10) {
-          if (n === 10) return str + 'Sepuluh ';
-          if (n === 11) return str + 'Sebelas ';
-          return str + ones[n - 10] + ' Belas ';
-        }
-        if (n > 0) str += ones[n] + ' ';
-        return str;
-      }
-
-      var ringgit = Math.floor(amount);
-      var sen = Math.round((amount - ringgit) * 100);
-      var words = '';
-
-      if (ringgit >= 1000000) {
-        words += convertThreeDigits(Math.floor(ringgit / 1000000)) + 'Juta ';
-      }
-      var thousands = Math.floor((ringgit % 1000000) / 1000);
-      if (thousands > 0) {
-        words += (thousands === 1 ? 'Seribu ' : convertThreeDigits(thousands) + 'Ribu ');
-      }
-      var remainder = ringgit % 1000;
-      if (remainder > 0) {
-        words += convertThreeDigits(remainder);
-      }
-
-      words = words.trim();
-      if (sen > 0) {
-        words += (words ? ' Dan ' : '') + convertThreeDigits(sen).trim() + ' Sen';
-      }
-      return words + ' Sahaja';
-    }
-
-    function escapeHtml(text) {
-      return String(text)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
-    }
-
-    function escapeAttr(text) {
-      return String(text)
-        .replace(/&/g, '&amp;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;');
-    }
-
-    // Initialize immediately on load
-    loadSettings();
-    var today = getTodayISO();
-    document.getElementById('docDate').value = today;
-    setDefaultValidDate(today);
-    document.getElementById('docNotes').value = defaultNotes.QUOTATION;
-    generateRunningNumber();
-    renderItemsEditor();
-    renderRecordsList();
-    renderPreview();
-  </script>
-</body>
-</html>
+        html += '<div class="record-actions">';
+        if (r.docType === 'QUOTATION')
