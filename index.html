@@ -168,6 +168,12 @@
       box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.15);
     }
 
+    input[readonly] {
+      background: #eef2f6;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
     /* Doc Type Selector */
     .doc-type-bar {
       display: grid;
@@ -393,21 +399,21 @@
       width: 100%;
       border-collapse: collapse;
       margin-bottom: 14px;
-      font-size: 9pt;
+      font-size: 8.8pt;
     }
 
     .a4-table th {
       background: var(--primary);
       color: #ffffff;
-      padding: 8px 8px;
+      padding: 8px 6px;
       text-align: left;
       font-weight: 600;
-      font-size: 8.5pt;
+      font-size: 8.2pt;
       text-transform: uppercase;
     }
 
     .a4-table td {
-      padding: 8px 8px;
+      padding: 8px 6px;
       border-bottom: 1px solid #e2e8f0;
       vertical-align: top;
     }
@@ -582,9 +588,9 @@
           <button type="button" class="doc-type-btn" data-type="RECEIPT" onclick="setDocType('RECEIPT')">RECEIPT</button>
         </div>
 
-        <div class="grid-3">
+        <div class="grid-2">
           <div class="form-group">
-            <label>No. Dokumen / Fail</label>
+            <label>No. Dokumen / Fail (Auto)</label>
             <div style="display:flex; gap:6px;">
               <input type="text" id="docNumber" oninput="renderPreview()" />
               <button type="button" class="btn btn-outline btn-sm" onclick="generateRunningNumber(); renderPreview();">Auto</button>
@@ -593,10 +599,6 @@
           <div class="form-group">
             <label>Tarikh Dikeluarkan / Semakan</label>
             <input type="date" id="docDate" onchange="onDateChange()" />
-          </div>
-          <div class="form-group">
-            <label id="validDateLabel">Sah Sehingga</label>
-            <input type="date" id="validDate" onchange="renderPreview()" />
           </div>
         </div>
       </div>
@@ -636,7 +638,7 @@
 
       <div class="card">
         <div class="card-title">
-          <span>Senarai Item & Harga</span>
+          <span>Senarai Harga (Item & Description)</span>
           <button type="button" class="btn btn-accent btn-sm" onclick="addItem()">+ Tambah Item</button>
         </div>
         <div id="items-container"></div>
@@ -694,10 +696,6 @@
                       <td>Tarikh:</td>
                       <td id="prev-doc-date">25/12/2026</td>
                     </tr>
-                    <tr>
-                      <td id="prev-valid-label">Sah Sehingga:</td>
-                      <td id="prev-valid-date">08/01/2027</td>
-                    </tr>
                   </table>
                 </div>
               </div>
@@ -725,11 +723,12 @@
               <table class="a4-table">
                 <thead>
                   <tr>
-                    <th style="width: 6%;" class="text-center">Bil</th>
-                    <th style="width: 52%;">Perkara / Deskripsi</th>
-                    <th style="width: 12%;" class="text-center">Kuantiti</th>
-                    <th style="width: 15%;" class="text-right">Harga Seunit (RM)</th>
-                    <th style="width: 15%;" class="text-right">Jumlah (RM)</th>
+                    <th style="width: 5%;" class="text-center">Bil</th>
+                    <th style="width: 24%;">Item</th>
+                    <th style="width: 34%;">Description</th>
+                    <th style="width: 9%;" class="text-center">Qty</th>
+                    <th style="width: 14%;" class="text-right">Harga Seunit (RM)</th>
+                    <th style="width: 14%;" class="text-right">Total (RM)</th>
                   </tr>
                 </thead>
                 <tbody id="prev-items-body"></tbody>
@@ -834,13 +833,13 @@
   <script>
     var currentDocType = 'QUOTATION';
     var items = [
-      { desc: 'Rekaan Grafik & Cetak Jersey Sublimation (Custom Design)', qty: 10, price: 38.00 }
+      { item: 'Jersey Sublimation', desc: 'Rekaan Grafik & Cetak Jersey Custom Design (Microfiber)', qty: 10, price: 38.00 }
     ];
 
     var defaultNotes = {
-      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
-      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
-      RECEIPT: '1. Terima kasih atas pembayaran anda kepada Anwars Studio.\n2. Resit rasmi ini merupakan bukti penerimaan bayaran yang sah.'
+      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
+      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
+      RECEIPT: '1. Terima kasih atas pembayaran anda kepada Anwars Studio.\\n2. Resit rasmi ini merupakan bukti penerimaan bayaran yang sah.'
     };
 
     function getStorage(key, fallback) {
@@ -889,14 +888,11 @@
 
       var isReceipt = (type === 'RECEIPT');
       document.getElementById('receipt-editor-card').style.display = isReceipt ? 'block' : 'none';
-      document.getElementById('validDateLabel').textContent = isReceipt ? 'Tarikh Bayaran Diterima' : (type === 'INVOICE' ? 'Tarikh Akhir Bayaran' : 'Sah Sehingga');
       document.getElementById('depositLabel').textContent = isReceipt ? 'Jumlah Bayaran Diterima (RM)' : 'Deposit / Bayaran Pendahuluan (RM)';
       document.getElementById('docNotes').value = defaultNotes[type] || '';
 
-      if (isReceipt) {
-        document.getElementById('validDate').value = document.getElementById('docDate').value || getTodayISO();
-      } else {
-        setDefaultValidDate(document.getElementById('docDate').value);
+      if (!document.getElementById('docDate').value) {
+        document.getElementById('docDate').value = getTodayISO();
       }
 
       generateRunningNumber();
@@ -905,34 +901,28 @@
     }
 
     function onDateChange() {
-      var dateVal = document.getElementById('docDate').value;
-      if (currentDocType === 'RECEIPT') {
-        document.getElementById('validDate').value = dateVal;
-      } else {
-        setDefaultValidDate(dateVal);
-      }
       generateRunningNumber();
       renderPreview();
     }
 
-    function setDefaultValidDate(baseDateStr) {
-      if (!baseDateStr) return;
-      var parts = baseDateStr.split('-');
-      if (parts.length !== 3) return;
-      var d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-      d.setDate(d.getDate() + 14);
-      var yyyy = d.getFullYear();
-      var mm = String(d.getMonth() + 1);
+    function getTodayISO() {
+      var now = new Date();
+      var yyyy = now.getFullYear();
+      var mm = String(now.getMonth() + 1);
       if (mm.length < 2) mm = '0' + mm;
-      var dd = String(d.getDate());
+      var dd = String(now.getDate());
       if (dd.length < 2) dd = '0' + dd;
-      document.getElementById('validDate').value = yyyy + '-' + mm + '-' + dd;
+      return yyyy + '-' + mm + '-' + dd;
     }
 
     function generateRunningNumber() {
       var prefixMap = { QUOTATION: 'Q', INVOICE: 'INV', RECEIPT: 'REC' };
       var prefix = prefixMap[currentDocType] || 'DOC';
-      var dateInput = document.getElementById('docDate').value || getTodayISO();
+      var dateInput = document.getElementById('docDate').value;
+      if (!dateInput) {
+        dateInput = getTodayISO();
+        document.getElementById('docDate').value = dateInput;
+      }
       var dateStr = dateInput.replace(/-/g, '');
       var records = getStorage('anwars_records_v1', []);
       var count = 0;
@@ -946,18 +936,8 @@
       document.getElementById('docNumber').value = prefix + dateStr + '-' + seq;
     }
 
-    function getTodayISO() {
-      var now = new Date();
-      var yyyy = now.getFullYear();
-      var mm = String(now.getMonth() + 1);
-      if (mm.length < 2) mm = '0' + mm;
-      var dd = String(now.getDate());
-      if (dd.length < 2) dd = '0' + dd;
-      return yyyy + '-' + mm + '-' + dd;
-    }
-
     function addItem() {
-      items.push({ desc: '', qty: 1, price: 0 });
+      items.push({ item: '', desc: '', qty: 1, price: 0 });
       renderItemsEditor();
       renderPreview();
     }
@@ -973,6 +953,11 @@
       if (!items[index]) return;
       if (field === 'qty' || field === 'price') {
         items[index][field] = parseFloat(value) || 0;
+        var rowTotalEl = document.getElementById('item-total-' + index);
+        if (rowTotalEl) {
+          var lineTotal = (items[index].qty || 0) * (items[index].price || 0);
+          rowTotalEl.value = lineTotal.toFixed(2);
+        }
       } else {
         items[index][field] = value;
       }
@@ -984,28 +969,44 @@
       var html = '';
 
       for (var idx = 0; idx < items.length; idx++) {
-        var item = items[idx];
+        var row = items[idx];
+        var itemTitle = row.item !== undefined ? row.item : (row.desc || '');
+        var itemDesc = row.item !== undefined ? (row.desc || '') : '';
+        var lineTotal = ((row.qty || 0) * (row.price || 0)).toFixed(2);
+
         html += '<div class="item-card">';
-        html += '<div class="item-header"><span>Item #' + (idx + 1) + '</span>';
+        html += '<div class="item-header"><span>Baris #' + (idx + 1) + '</span>';
         if (items.length > 1) {
           html += '<button type="button" class="btn btn-danger" onclick="removeItem(' + idx + ')">Buang</button>';
         }
         html += '</div>';
 
+        html += '<div class="grid-2">';
         html += '<div class="form-group">';
-        html += '<label>Deskripsi Item / Kerja</label>';
-        html += '<input type="text" value="' + escapeAttr(item.desc || '') + '" placeholder="Nama produk atau perkhidmatan" oninput="updateItem(' + idx + ', \'desc\', this.value)" />';
+        html += '<label>Item</label>';
+        html += '<input type="text" value="' + escapeAttr(itemTitle) + '" placeholder="Nama item / produk" oninput="updateItem(' + idx + ', \'item\', this.value)" />';
         html += '</div>';
 
-        html += '<div class="grid-2">';
+        html += '<div class="form-group">';
+        html += '<label>Description</label>';
+        html += '<input type="text" value="' + escapeAttr(itemDesc) + '" placeholder="Butiran spesifikasi / saiz / material" oninput="updateItem(' + idx + ', \'desc\', this.value)" />';
+        html += '</div>';
+        html += '</div>';
+
+        html += '<div class="grid-3">';
         html += '<div class="form-group" style="margin-bottom:0;">';
-        html += '<label>Kuantiti</label>';
-        html += '<input type="number" value="' + item.qty + '" min="1" step="1" oninput="updateItem(' + idx + ', \'qty\', this.value)" />';
+        html += '<label>Kuantiti (Qty)</label>';
+        html += '<input type="number" value="' + row.qty + '" min="1" step="1" oninput="updateItem(' + idx + ', \'qty\', this.value)" />';
         html += '</div>';
 
         html += '<div class="form-group" style="margin-bottom:0;">';
         html += '<label>Harga Seunit (RM)</label>';
-        html += '<input type="number" value="' + item.price + '" min="0" step="0.01" oninput="updateItem(' + idx + ', \'price\', this.value)" />';
+        html += '<input type="number" value="' + row.price + '" min="0" step="0.01" oninput="updateItem(' + idx + ', \'price\', this.value)" />';
+        html += '</div>';
+
+        html += '<div class="form-group" style="margin-bottom:0;">';
+        html += '<label>Total (RM)</label>';
+        html += '<input type="text" id="item-total-' + idx + '" value="' + lineTotal + '" readonly />';
         html += '</div>';
         html += '</div></div>';
       }
@@ -1024,8 +1025,6 @@
       document.getElementById('prev-doc-type').textContent = currentDocType;
       document.getElementById('prev-doc-number').textContent = document.getElementById('docNumber').value || '-';
       document.getElementById('prev-doc-date').textContent = formatDisplayDate(document.getElementById('docDate').value);
-      document.getElementById('prev-valid-label').textContent = isReceipt ? 'Tarikh Bayaran:' : (currentDocType === 'INVOICE' ? 'Tarikh Akhir:' : 'Sah Sehingga:');
-      document.getElementById('prev-valid-date').textContent = formatDisplayDate(document.getElementById('validDate').value);
 
       document.getElementById('prev-client-heading').textContent = isReceipt ? 'Diterima Daripada:' : 'Kepada:';
       document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value || 'Pelanggan Tunai';
@@ -1042,14 +1041,18 @@
       var subtotal = 0;
 
       for (var idx = 0; idx < items.length; idx++) {
-        var item = items[idx];
-        var lineTotal = (item.qty || 0) * (item.price || 0);
+        var row = items[idx];
+        var itemTitle = row.item !== undefined ? row.item : (row.desc || '-');
+        var itemDesc = row.item !== undefined ? (row.desc || '-') : '-';
+        var lineTotal = (row.qty || 0) * (row.price || 0);
         subtotal += lineTotal;
+
         rowsHtml += '<tr>';
         rowsHtml += '<td class="text-center">' + (idx + 1) + '</td>';
-        rowsHtml += '<td>' + escapeHtml(item.desc || '-') + '</td>';
-        rowsHtml += '<td class="text-center">' + (item.qty || 0) + '</td>';
-        rowsHtml += '<td class="text-right">' + (item.price || 0).toFixed(2) + '</td>';
+        rowsHtml += '<td><strong>' + escapeHtml(itemTitle || '-') + '</strong></td>';
+        rowsHtml += '<td>' + escapeHtml(itemDesc || '-') + '</td>';
+        rowsHtml += '<td class="text-center">' + (row.qty || 0) + '</td>';
+        rowsHtml += '<td class="text-right">' + (row.price || 0).toFixed(2) + '</td>';
         rowsHtml += '<td class="text-right">' + lineTotal.toFixed(2) + '</td>';
         rowsHtml += '</tr>';
       }
@@ -1102,7 +1105,6 @@
         docType: currentDocType,
         docNumber: document.getElementById('docNumber').value,
         docDate: document.getElementById('docDate').value,
-        validDate: document.getElementById('validDate').value,
         clientName: document.getElementById('clientName').value || 'Pelanggan Tunai',
         clientPhone: document.getElementById('clientPhone').value,
         clientAddress: document.getElementById('clientAddress').value,
@@ -1134,7 +1136,7 @@
 
     function saveAndNew() {
       saveRecord();
-      items = [{ desc: '', qty: 1, price: 0 }];
+      items = [{ item: '', desc: '', qty: 1, price: 0 }];
       document.getElementById('clientName').value = '';
       document.getElementById('clientPhone').value = '';
       document.getElementById('clientAddress').value = '';
@@ -1142,6 +1144,7 @@
       document.getElementById('recRef').value = '';
       document.getElementById('discountAmount').value = 0;
       document.getElementById('depositAmount').value = 0;
+      document.getElementById('docDate').value = getTodayISO();
       generateRunningNumber();
       renderItemsEditor();
       renderPreview();
@@ -1178,4 +1181,122 @@
         html += ' • <strong>RM ' + total.toFixed(2) + '</strong>';
         html += '</div></div>';
         html += '<div class="record-actions">';
-        if (r.docType === 'QUOTATION')
+        if (r.docType === 'QUOTATION') {
+          html += '<button type="button" class="btn btn-inv btn-sm" onclick="convertRecord(' + idx + ', \'INVOICE\')">→ Invoice</button>';
+          html += '<button type="button" class="btn btn-rec btn-sm" onclick="convertRecord(' + idx + ', \'RECEIPT\')">→ Resit</button>';
+        } else if (r.docType === 'INVOICE') {
+          html += '<button type="button" class="btn btn-rec btn-sm" onclick="convertRecord(' + idx + ', \'RECEIPT\')">→ Resit</button>';
+        }
+        html += '<button type="button" class="btn btn-outline btn-sm" onclick="loadRecord(' + idx + ')">Buka</button>';
+        html += '<button type="button" class="btn btn-danger" onclick="deleteRecord(' + idx + ')">X</button>';
+        html += '</div></div>';
+      }
+      container.innerHTML = html;
+    }
+
+    function convertRecord(idx, targetType) {
+      var records = getStorage('anwars_records_v1', []);
+      var r = records[idx];
+      if (!r) return;
+
+      document.getElementById('docDate').value = getTodayISO();
+      setDocType(targetType);
+
+      document.getElementById('clientName').value = r.clientName || '';
+      document.getElementById('clientPhone').value = r.clientPhone || '';
+      document.getElementById('clientAddress').value = r.clientAddress || '';
+      items = JSON.parse(JSON.stringify(r.items || [{ item: '', desc: '', qty: 1, price: 0 }]));
+      document.getElementById('discountAmount').value = r.discount || 0;
+
+      if (targetType === 'RECEIPT') {
+        document.getElementById('recRef').value = r.docNumber || '';
+        document.getElementById('recMethod').value = r.recMethod || '';
+        var sub = 0;
+        for (var i = 0; i < items.length; i++) {
+          sub += (items[i].qty || 0) * (items[i].price || 0);
+        }
+        var grand = Math.max(0, sub - (r.discount || 0));
+        document.getElementById('depositAmount').value = grand.toFixed(2);
+      } else {
+        document.getElementById('depositAmount').value = r.deposit || 0;
+      }
+
+      renderItemsEditor();
+      renderPreview();
+      switchTab('editor');
+    }
+
+    function loadRecord(idx) {
+      var records = getStorage('anwars_records_v1', []);
+      var r = records[idx];
+      if (!r) return;
+
+      var targetType = (r.docType === 'JOBSHEET') ? 'RECEIPT' : r.docType;
+      setDocType(targetType);
+      document.getElementById('docNumber').value = r.docNumber;
+      document.getElementById('docDate').value = r.docDate || getTodayISO();
+      document.getElementById('clientName').value = r.clientName;
+      document.getElementById('clientPhone').value = r.clientPhone || '';
+      document.getElementById('clientAddress').value = r.clientAddress || '';
+      document.getElementById('recMethod').value = r.recMethod || '';
+      document.getElementById('recRef').value = r.recRef || '';
+      items = JSON.parse(JSON.stringify(r.items));
+      document.getElementById('discountAmount').value = r.discount || 0;
+      document.getElementById('depositAmount').value = r.deposit || 0;
+      document.getElementById('docNotes').value = r.notes || '';
+
+      renderItemsEditor();
+      renderPreview();
+      switchTab('editor');
+    }
+
+    function deleteRecord(idx) {
+      var records = getStorage('anwars_records_v1', []);
+      records.splice(idx, 1);
+      setStorage('anwars_records_v1', records);
+      renderRecordsList();
+    }
+
+    function clearAllRecords() {
+      if (!confirm('Padam semua rekod dokumen yang disimpan?')) return;
+      try {
+        localStorage.removeItem('anwars_records_v1');
+      } catch (e) {}
+      renderRecordsList();
+    }
+
+    function saveSettings() {
+      var cfg = {
+        name: document.getElementById('setCompName').value,
+        ssm: document.getElementById('setCompSsm').value,
+        addr: document.getElementById('setCompAddr').value,
+        contact: document.getElementById('setCompContact').value,
+        bank: document.getElementById('setBankInfo').value
+      };
+      setStorage('anwars_settings_v1', cfg);
+      applySettings(cfg);
+      alert('Tetapan syarikat dikemas kini.');
+    }
+
+    function loadSettings() {
+      var cfg = getStorage('anwars_settings_v1', null);
+      if (cfg) {
+        document.getElementById('setCompName').value = cfg.name;
+        document.getElementById('setCompSsm').value = cfg.ssm;
+        document.getElementById('setCompAddr').value = cfg.addr;
+        document.getElementById('setCompContact').value = cfg.contact;
+        document.getElementById('setBankInfo').value = cfg.bank;
+        applySettings(cfg);
+      } else {
+        applySettings({
+          name: document.getElementById('setCompName').value,
+          ssm: document.getElementById('setCompSsm').value,
+          addr: document.getElementById('setCompAddr').value,
+          contact: document.getElementById('setCompContact').value,
+          bank: document.getElementById('setBankInfo').value
+        });
+      }
+    }
+
+    function applySettings(cfg) {
+      document.getElementById('prev-comp-name').textContent = cfg
