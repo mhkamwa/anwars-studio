@@ -80,6 +80,7 @@
       cursor: pointer;
       border-bottom: 3px solid transparent;
       transition: all 0.2s;
+      touch-action: manipulation;
     }
 
     .nav-tab.active {
@@ -189,6 +190,7 @@
       color: var(--text);
       cursor: pointer;
       text-align: center;
+      touch-action: manipulation;
     }
 
     .doc-type-btn.active {
@@ -229,6 +231,8 @@
       border: none;
       cursor: pointer;
       transition: opacity 0.15s;
+      touch-action: manipulation;
+      -webkit-appearance: none;
     }
 
     .btn:active {
@@ -534,6 +538,14 @@
     .badge-quotation { background: #dbeafe; color: #1e40af; }
     .badge-invoice { background: #dcfce7; color: #166534; }
     .badge-jobsheet { background: #fef3c7; color: #92400e; }
+
+    @media print {
+      body { background: #ffffff; }
+      .topbar, .nav-tabs, #sec-editor, #sec-records, #sec-settings, .no-print { display: none !important; }
+      .section { display: block !important; }
+      .container, .card, .preview-wrapper { padding: 0; margin: 0; box-shadow: none; border: none; background: #ffffff; }
+      #a4-sheet { box-shadow: none; width: 100%; min-height: auto; }
+    }
   </style>
 </head>
 <body>
@@ -544,10 +556,10 @@
   </div>
 
   <div class="nav-tabs">
-    <button class="nav-tab active" onclick="switchTab('editor')">1. Editor</button>
-    <button class="nav-tab" onclick="switchTab('preview')">2. Preview & PDF</button>
-    <button class="nav-tab" onclick="switchTab('records')">3. Rekod (<span id="record-count">0</span>)</button>
-    <button class="nav-tab" onclick="switchTab('settings')">4. Tetapan</button>
+    <button type="button" class="nav-tab active" data-tab="editor">1. Editor</button>
+    <button type="button" class="nav-tab" data-tab="preview">2. Preview & PDF</button>
+    <button type="button" class="nav-tab" data-tab="records">3. Rekod (<span id="record-count">0</span>)</button>
+    <button type="button" class="nav-tab" data-tab="settings">4. Tetapan</button>
   </div>
 
   <div class="container">
@@ -557,26 +569,26 @@
       <div class="card">
         <div class="card-title">Jenis Dokumen & Nombor Rujukan</div>
         <div class="doc-type-bar">
-          <button type="button" class="doc-type-btn active" data-type="QUOTATION" onclick="setDocType('QUOTATION')">QUOTATION</button>
-          <button type="button" class="doc-type-btn" data-type="INVOICE" onclick="setDocType('INVOICE')">INVOICE</button>
-          <button type="button" class="doc-type-btn" data-type="JOBSHEET" onclick="setDocType('JOBSHEET')">JOBSHEET</button>
+          <button type="button" class="doc-type-btn active" data-type="QUOTATION">QUOTATION</button>
+          <button type="button" class="doc-type-btn" data-type="INVOICE">INVOICE</button>
+          <button type="button" class="doc-type-btn" data-type="JOBSHEET">JOBSHEET</button>
         </div>
 
         <div class="grid-3">
           <div class="form-group">
             <label>No. Dokumen / Fail</label>
             <div style="display:flex; gap:6px;">
-              <input type="text" id="docNumber" oninput="renderPreview()" />
-              <button type="button" class="btn btn-outline btn-sm" onclick="generateRunningNumber()" title="Jana nombor baharu">Auto</button>
+              <input type="text" id="docNumber" />
+              <button type="button" class="btn btn-outline btn-sm" id="btnAutoNumber" title="Jana nombor baharu">Auto</button>
             </div>
           </div>
           <div class="form-group">
             <label>Tarikh Dikeluarkan / Semakan</label>
-            <input type="date" id="docDate" onchange="onDateChange()" />
+            <input type="date" id="docDate" />
           </div>
           <div class="form-group">
             <label id="validDateLabel">Sah Sehingga / Tarikh Siap</label>
-            <input type="date" id="validDate" onchange="renderPreview()" />
+            <input type="date" id="validDate" />
           </div>
         </div>
       </div>
@@ -586,16 +598,16 @@
         <div class="grid-2">
           <div class="form-group">
             <label>Nama Pelanggan / Syarikat</label>
-            <input type="text" id="clientName" placeholder="Contoh: Kelab Sukan Seri Kembangan" oninput="renderPreview()" />
+            <input type="text" id="clientName" placeholder="Contoh: Kelab Sukan Seri Kembangan" />
           </div>
           <div class="form-group">
             <label>No. Telefon / PIC</label>
-            <input type="text" id="clientPhone" placeholder="Contoh: En. Ahmad (012-3456789)" oninput="renderPreview()" />
+            <input type="text" id="clientPhone" placeholder="Contoh: En. Ahmad (012-3456789)" />
           </div>
         </div>
         <div class="form-group">
           <label>Alamat Pelanggan</label>
-          <textarea id="clientAddress" rows="2" placeholder="Alamat penuh pelanggan..." oninput="renderPreview()"></textarea>
+          <textarea id="clientAddress" rows="2" placeholder="Alamat penuh pelanggan..."></textarea>
         </div>
       </div>
 
@@ -605,19 +617,19 @@
         <div class="grid-2">
           <div class="form-group">
             <label>Jenis Material / Kain / Media</label>
-            <input type="text" id="jsMaterial" placeholder="Contoh: Microfiber Mini Eyelet 160gsm" oninput="renderPreview()" />
+            <input type="text" id="jsMaterial" placeholder="Contoh: Microfiber Mini Eyelet 160gsm" />
           </div>
           <div class="form-group">
             <label>Kaedah Cetakan / Finishing</label>
-            <input type="text" id="jsFinishing" placeholder="Contoh: Full Sublimation + Jahit V-Neck" oninput="renderPreview()" />
+            <input type="text" id="jsFinishing" placeholder="Contoh: Full Sublimation + Jahit V-Neck" />
           </div>
           <div class="form-group">
             <label>Pecahan Saiz / Ukuran</label>
-            <input type="text" id="jsSizes" placeholder="Contoh: S(5), M(10), L(8), XL(2)" oninput="renderPreview()" />
+            <input type="text" id="jsSizes" placeholder="Contoh: S(5), M(10), L(8), XL(2)" />
           </div>
           <div class="form-group">
             <label>Status / PIC Produksi</label>
-            <input type="text" id="jsPic" placeholder="Contoh: Anwar / Urgent" oninput="renderPreview()" />
+            <input type="text" id="jsPic" placeholder="Contoh: Anwar / Urgent" />
           </div>
         </div>
       </div>
@@ -625,18 +637,18 @@
       <div class="card">
         <div class="card-title">
           <span>Senarai Item & Harga</span>
-          <button type="button" class="btn btn-accent btn-sm" onclick="addItem()">+ Tambah Item</button>
+          <button type="button" class="btn btn-accent btn-sm" id="btnAddItem">+ Tambah Item</button>
         </div>
         <div id="items-container"></div>
 
         <div class="grid-2" id="financial-controls" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #cbd5e1;">
           <div class="form-group">
             <label>Diskaun (RM)</label>
-            <input type="number" id="discountAmount" value="0" min="0" step="0.01" oninput="renderPreview()" />
+            <input type="number" id="discountAmount" value="0" min="0" step="0.01" />
           </div>
           <div class="form-group">
             <label>Deposit / Bayaran Pendahuluan (RM)</label>
-            <input type="number" id="depositAmount" value="0" min="0" step="0.01" oninput="renderPreview()" />
+            <input type="number" id="depositAmount" value="0" min="0" step="0.01" />
           </div>
         </div>
       </div>
@@ -644,11 +656,11 @@
       <div class="card">
         <div class="card-title">Terma & Catatan</div>
         <div class="form-group">
-          <textarea id="docNotes" rows="3" oninput="renderPreview()"></textarea>
+          <textarea id="docNotes" rows="3"></textarea>
         </div>
         <div class="action-bar">
-          <button type="button" class="btn btn-outline" onclick="saveRecord()">Simpan Rekod</button>
-          <button type="button" class="btn btn-primary" onclick="switchTab('preview')">Lihat Preview A4 →</button>
+          <button type="button" class="btn btn-outline" id="btnSaveRecord">Simpan Rekod</button>
+          <button type="button" class="btn btn-primary" id="btnGoPreview">Lihat Preview A4 →</button>
         </div>
       </div>
     </div>
@@ -656,9 +668,9 @@
     <!-- SECTION 2: PREVIEW & EXPORT -->
     <div id="sec-preview" class="section">
       <div class="card">
-        <div class="action-bar" style="margin-top:0; margin-bottom: 12px;">
-          <button type="button" class="btn btn-primary" onclick="downloadPDF()">Muat Turun PDF (A4)</button>
-          <button type="button" class="btn btn-accent" onclick="saveAndNew()">Simpan & Dokumen Baru</button>
+        <div class="action-bar no-print" style="margin-top:0; margin-bottom: 12px;">
+          <button type="button" class="btn btn-primary" id="btnDownloadPdf">Muat Turun PDF (A4)</button>
+          <button type="button" class="btn btn-accent" id="btnSaveNew">Simpan & Dokumen Baru</button>
         </div>
         <div class="preview-wrapper">
           <div id="a4-sheet">
@@ -783,7 +795,7 @@
       <div class="card">
         <div class="card-title">
           <span>Senarai Dokumen Disimpan</span>
-          <button type="button" class="btn btn-danger btn-sm" onclick="clearAllRecords()">Padam Semua</button>
+          <button type="button" class="btn btn-danger btn-sm" id="btnClearAll">Padam Semua</button>
         </div>
         <div id="records-list">
           <p style="color: var(--muted); font-size: 0.85rem;">Tiada rekod disimpan lagi.</p>
@@ -815,436 +827,593 @@
           <label>Maklumat Akaun Bank (Untuk Pembayaran)</label>
           <input type="text" id="setBankInfo" value="Pembayaran ke Akaun: ANWARS STUDIO | Maybank: 5621-XXXX-XXXX" />
         </div>
-        <button type="button" class="btn btn-primary btn-block" onclick="saveSettings()">Simpan Tetapan Syarikat</button>
+        <button type="button" class="btn btn-primary btn-block" id="btnSaveSettings">Simpan Tetapan Syarikat</button>
       </div>
     </div>
 
   </div>
 
   <script>
-    let currentDocType = 'QUOTATION';
-    let items = [
-      { desc: 'Rekaan Grafik & Cetak Jersey Sublimation (Custom Design)', qty: 10, price: 38.00 }
-    ];
+    (function() {
+      var currentDocType = 'QUOTATION';
+      var items = [
+        { desc: 'Rekaan Grafik & Cetak Jersey Sublimation (Custom Design)', qty: 10, price: 38.00 }
+      ];
 
-    const defaultNotes = {
-      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.
-2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.
-3. Tempoh siap anggaran 7–10 hari bekerja selepas pengesahan artwork.',
-      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.
-2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
-      JOBSHEET: '1. Sila semak spesifikasi saiz, warna kod CMYK/Pantone dan posisi logo sebelum cetak.
-2. Pastikan kawalan kualiti (QC) jahitan dan cetakan disahkan sebelum pembungkusan.'
-    };
-
-    window.onload = function() {
-      loadSettings();
-      const today = new Date().toISOString().split('T')[0];
-      document.getElementById('docDate').value = today;
-      setDefaultValidDate(today);
-      document.getElementById('docNotes').value = defaultNotes.QUOTATION;
-      generateRunningNumber();
-      renderItemsEditor();
-      renderRecordsList();
-      renderPreview();
-    };
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
-      document.getElementById('sec-' + tabName).classList.add('active');
-      const idx = { editor: 0, preview: 1, records: 2, settings: 3 }[tabName];
-      document.querySelectorAll('.nav-tab')[idx].classList.add('active');
-      if (tabName === 'preview') renderPreview();
-    }
-
-    function setDocType(type) {
-      currentDocType = type;
-      document.querySelectorAll('.doc-type-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.type === type);
-      });
-
-      const isJobsheet = type === 'JOBSHEET';
-      document.getElementById('jobsheet-editor-card').style.display = isJobsheet ? 'block' : 'none';
-      document.getElementById('financial-controls').style.display = isJobsheet ? 'none' : 'grid';
-      document.getElementById('validDateLabel').textContent = isJobsheet ? 'Tarikh Dijangka Siap' : (type === 'INVOICE' ? 'Tarikh Akhir Bayaran' : 'Sah Sehingga');
-      document.getElementById('docNotes').value = defaultNotes[type];
-
-      generateRunningNumber();
-      renderItemsEditor();
-      renderPreview();
-    }
-
-    function onDateChange() {
-      const dateVal = document.getElementById('docDate').value;
-      setDefaultValidDate(dateVal);
-      generateRunningNumber();
-      renderPreview();
-    }
-
-    function setDefaultValidDate(baseDateStr) {
-      if (!baseDateStr) return;
-      const d = new Date(baseDateStr);
-      d.setDate(d.getDate() + 14);
-      document.getElementById('validDate').value = d.toISOString().split('T')[0];
-    }
-
-    function generateRunningNumber() {
-      const prefixMap = { QUOTATION: 'Q', INVOICE: 'INV', JOBSHEET: 'JS' };
-      const prefix = prefixMap[currentDocType] || 'DOC';
-      const dateStr = (document.getElementById('docDate').value || new Date().toISOString().split('T')[0]).replace(/-/g, '');
-      const records = JSON.parse(localStorage.getItem('anwars_records_v1') || '[]');
-      const sameDayCount = records.filter(r => r.docNumber && r.docNumber.startsWith(prefix + dateStr)).length;
-      const seq = String(sameDayCount + 1).padStart(3, '0');
-      document.getElementById('docNumber').value = `${prefix}${dateStr}-${seq}`;
-    }
-
-    function addItem() {
-      items.push({ desc: '', qty: 1, price: 0 });
-      renderItemsEditor();
-      renderPreview();
-    }
-
-    function removeItem(index) {
-      if (items.length <= 1) return;
-      items.splice(index, 1);
-      renderItemsEditor();
-      renderPreview();
-    }
-
-    function updateItem(index, field, value) {
-      if (field === 'qty' || field === 'price') {
-        items[index][field] = parseFloat(value) || 0;
-      } else {
-        items[index][field] = value;
-      }
-      renderPreview();
-    }
-
-    function renderItemsEditor() {
-      const container = document.getElementById('items-container');
-      const isJobsheet = currentDocType === 'JOBSHEET';
-      container.innerHTML = '';
-
-      items.forEach((item, idx) => {
-        const div = document.createElement('div');
-        div.className = 'item-card';
-        div.innerHTML = `
-          <div class="item-header">
-            <span>Item #${idx + 1}</span>
-            ${items.length > 1 ? `<button type="button" class="btn btn-danger" onclick="removeItem(${idx})">Buang</button>` : ''}
-          </div>
-          <div class="form-group">
-            <label>Deskripsi Item / Kerja</label>
-            <input type="text" value="${escapeHtml(item.desc)}" placeholder="Nama produk atau perkhidmatan" oninput="updateItem(${idx}, 'desc', this.value)" />
-          </div>
-          <div class="grid-2">
-            <div class="form-group" style="margin-bottom:0;">
-              <label>Kuantiti</label>
-              <input type="number" value="${item.qty}" min="1" step="1" oninput="updateItem(${idx}, 'qty', this.value)" />
-            </div>
-            <div class="form-group" style="margin-bottom:0; ${isJobsheet ? 'display:none;' : ''}">
-              <label>Harga Seunit (RM)</label>
-              <input type="number" value="${item.price}" min="0" step="0.01" oninput="updateItem(${idx}, 'price', this.value)" />
-            </div>
-          </div>
-        `;
-        container.appendChild(div);
-      });
-    }
-
-    function formatDisplayDate(isoDate) {
-      if (!isoDate) return '-';
-      const parts = isoDate.split('-');
-      return parts.length === 3 ? `${parts[2]}/${parts[1]}/${parts[0]}` : isoDate;
-    }
-
-    function renderPreview() {
-      const isJobsheet = currentDocType === 'JOBSHEET';
-      document.getElementById('prev-doc-type').textContent = currentDocType;
-      document.getElementById('prev-doc-number').textContent = document.getElementById('docNumber').value || '-';
-      document.getElementById('prev-doc-date').textContent = formatDisplayDate(document.getElementById('docDate').value);
-      document.getElementById('prev-valid-label').textContent = isJobsheet ? 'Tarikh Siap:' : (currentDocType === 'INVOICE' ? 'Tarikh Akhir:' : 'Sah Sehingga:');
-      document.getElementById('prev-valid-date').textContent = formatDisplayDate(document.getElementById('validDate').value);
-
-      document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value || 'Pelanggan Tunai';
-      document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value || '-';
-      const phone = document.getElementById('clientPhone').value;
-      document.getElementById('prev-client-phone').textContent = phone ? 'Tel / PIC: ' + phone : '';
-
-      // Jobsheet block
-      document.getElementById('prev-jobsheet-box').style.display = isJobsheet ? 'block' : 'none';
-      document.getElementById('prev-js-material').textContent = document.getElementById('jsMaterial').value || '-';
-      document.getElementById('prev-js-finishing').textContent = document.getElementById('jsFinishing').value || '-';
-      document.getElementById('prev-js-sizes').textContent = document.getElementById('jsSizes').value || '-';
-      document.getElementById('prev-js-pic').textContent = document.getElementById('jsPic').value || '-';
-
-      // Table columns toggle for Jobsheet
-      document.getElementById('th-price').style.display = isJobsheet ? 'none' : '';
-      document.getElementById('th-total').style.display = isJobsheet ? 'none' : '';
-
-      const tbody = document.getElementById('prev-items-body');
-      tbody.innerHTML = '';
-      let subtotal = 0;
-
-      items.forEach((item, idx) => {
-        const lineTotal = (item.qty || 0) * (item.price || 0);
-        subtotal += lineTotal;
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="text-center">${idx + 1}</td>
-          <td>${escapeHtml(item.desc || '-')}</td>
-          <td class="text-center">${item.qty || 0}</td>
-          <td class="text-right" style="${isJobsheet ? 'display:none;' : ''}">${(item.price || 0).toFixed(2)}</td>
-          <td class="text-right" style="${isJobsheet ? 'display:none;' : ''}">${lineTotal.toFixed(2)}</td>
-        `;
-        tbody.appendChild(tr);
-      });
-
-      const discount = parseFloat(document.getElementById('discountAmount').value) || 0;
-      const deposit = parseFloat(document.getElementById('depositAmount').value) || 0;
-      const grandTotal = Math.max(0, subtotal - discount);
-      const balance = Math.max(0, grandTotal - deposit);
-
-      document.getElementById('prev-totals-table').style.display = isJobsheet ? 'none' : 'table';
-      document.getElementById('prev-words-box').style.display = isJobsheet ? 'none' : 'block';
-      document.getElementById('prev-bank-info').style.display = isJobsheet ? 'none' : 'block';
-
-      document.getElementById('prev-subtotal').textContent = subtotal.toFixed(2);
-      document.getElementById('row-discount').style.display = discount > 0 ? '' : 'none';
-      document.getElementById('prev-discount').textContent = '- ' + discount.toFixed(2);
-      document.getElementById('prev-grand-total').textContent = grandTotal.toFixed(2);
-      document.getElementById('row-deposit').style.display = deposit > 0 ? '' : 'none';
-      document.getElementById('prev-deposit').textContent = '- ' + deposit.toFixed(2);
-      document.getElementById('row-balance').style.display = deposit > 0 ? '' : 'none';
-      document.getElementById('prev-balance').textContent = balance.toFixed(2);
-
-      document.getElementById('prev-amount-words').textContent = numberToMalayWords(grandTotal);
-      document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value || '-';
-    }
-
-    function downloadPDF() {
-      renderPreview();
-      const element = document.getElementById('a4-sheet');
-      const docNum = (document.getElementById('docNumber').value || 'AnwarsStudio_Doc').trim();
-      const opt = {
-        margin: 0,
-        filename: `${docNum}.pdf`,
-        image: { type: 'jpeg', quality: 0.98 },
-        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
-        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-      };
-      html2pdf().set(opt).from(element).save();
-    }
-
-    function saveRecord() {
-      const record = {
-        id: Date.now(),
-        docType: currentDocType,
-        docNumber: document.getElementById('docNumber').value,
-        docDate: document.getElementById('docDate').value,
-        validDate: document.getElementById('validDate').value,
-        clientName: document.getElementById('clientName').value || 'Pelanggan Tunai',
-        clientPhone: document.getElementById('clientPhone').value,
-        clientAddress: document.getElementById('clientAddress').value,
-        jsMaterial: document.getElementById('jsMaterial').value,
-        jsFinishing: document.getElementById('jsFinishing').value,
-        jsSizes: document.getElementById('jsSizes').value,
-        jsPic: document.getElementById('jsPic').value,
-        items: JSON.parse(JSON.stringify(items)),
-        discount: parseFloat(document.getElementById('discountAmount').value) || 0,
-        deposit: parseFloat(document.getElementById('depositAmount').value) || 0,
-        notes: document.getElementById('docNotes').value
+      var defaultNotes = {
+        QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\n3. Tempoh siap anggaran 7–10 hari bekerja selepas pengesahan artwork.',
+        INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
+        JOBSHEET: '1. Sila semak spesifikasi saiz, warna kod CMYK/Pantone dan posisi logo sebelum cetak.\n2. Pastikan kawalan kualiti (QC) jahitan dan cetakan disahkan sebelum pembungkusan.'
       };
 
-      const records = JSON.parse(localStorage.getItem('anwars_records_v1') || '[]');
-      const existingIdx = records.findIndex(r => r.docNumber === record.docNumber);
-      if (existingIdx >= 0) {
-        records[existingIdx] = record;
-      } else {
-        records.unshift(record);
-      }
-      localStorage.setItem('anwars_records_v1', JSON.stringify(records));
-      renderRecordsList();
-      alert(`Dokumen ${record.docNumber} berjaya disimpan!`);
-    }
-
-    function saveAndNew() {
-      saveRecord();
-      items = [{ desc: '', qty: 1, price: 0 }];
-      document.getElementById('clientName').value = '';
-      document.getElementById('clientPhone').value = '';
-      document.getElementById('clientAddress').value = '';
-      document.getElementById('discountAmount').value = 0;
-      document.getElementById('depositAmount').value = 0;
-      generateRunningNumber();
-      renderItemsEditor();
-      renderPreview();
-      switchTab('editor');
-    }
-
-    function renderRecordsList() {
-      const records = JSON.parse(localStorage.getItem('anwars_records_v1') || '[]');
-      document.getElementById('record-count').textContent = records.length;
-      const container = document.getElementById('records-list');
-
-      if (records.length === 0) {
-        container.innerHTML = '<p style="color: var(--muted); font-size: 0.85rem;">Tiada rekod disimpan lagi.</p>';
-        return;
+      function getStorage(key, fallback) {
+        try {
+          var val = localStorage.getItem(key);
+          return val ? JSON.parse(val) : fallback;
+        } catch (e) {
+          return fallback;
+        }
       }
 
-      container.innerHTML = records.map((r, idx) => {
-        const badgeClass = 'badge-' + r.docType.toLowerCase();
-        const total = r.items.reduce((acc, it) => acc + (it.qty * it.price), 0) - (r.discount || 0);
-        return `
-          <div class="record-item">
-            <div>
-              <span class="badge ${badgeClass}">${r.docType}</span>
-              <strong style="font-size:0.9rem; margin-left:4px;">${escapeHtml(r.docNumber)}</strong>
-              <div style="font-size:0.8rem; color:#475569; margin-top:2px;">
-                ${escapeHtml(r.clientName)} • ${formatDisplayDate(r.docDate)} ${r.docType !== 'JOBSHEET' ? `• <strong>RM ${total.toFixed(2)}</strong>` : ''}
-              </div>
-            </div>
-            <div style="display:flex; gap:6px;">
-              <button type="button" class="btn btn-outline btn-sm" onclick="loadRecord(${idx})">Buka</button>
-              <button type="button" class="btn btn-danger" onclick="deleteRecord(${idx})">X</button>
-            </div>
-          </div>
-        `;
-      }).join('');
-    }
+      function setStorage(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {}
+      }
 
-    function loadRecord(idx) {
-      const records = JSON.parse(localStorage.getItem('anwars_records_v1') || '[]');
-      const r = records[idx];
-      if (!r) return;
+      function switchTab(tabName) {
+        document.querySelectorAll('.section').forEach(function(s) {
+          s.classList.remove('active');
+        });
+        document.querySelectorAll('.nav-tab').forEach(function(t) {
+          t.classList.toggle('active', t.getAttribute('data-tab') === tabName);
+        });
+        var target = document.getElementById('sec-' + tabName);
+        if (target) target.classList.add('active');
+        if (tabName === 'preview') renderPreview();
+      }
 
-      setDocType(r.docType);
-      document.getElementById('docNumber').value = r.docNumber;
-      document.getElementById('docDate').value = r.docDate;
-      document.getElementById('validDate').value = r.validDate;
-      document.getElementById('clientName').value = r.clientName;
-      document.getElementById('clientPhone').value = r.clientPhone || '';
-      document.getElementById('clientAddress').value = r.clientAddress || '';
-      document.getElementById('jsMaterial').value = r.jsMaterial || '';
-      document.getElementById('jsFinishing').value = r.jsFinishing || '';
-      document.getElementById('jsSizes').value = r.jsSizes || '';
-      document.getElementById('jsPic').value = r.jsPic || '';
-      items = JSON.parse(JSON.stringify(r.items));
-      document.getElementById('discountAmount').value = r.discount || 0;
-      document.getElementById('depositAmount').value = r.deposit || 0;
-      document.getElementById('docNotes').value = r.notes || '';
+      function setDocType(type) {
+        currentDocType = type;
+        document.querySelectorAll('.doc-type-btn').forEach(function(btn) {
+          btn.classList.toggle('active', btn.getAttribute('data-type') === type);
+        });
 
-      renderItemsEditor();
-      renderPreview();
-      switchTab('editor');
-    }
+        var isJobsheet = type === 'JOBSHEET';
+        document.getElementById('jobsheet-editor-card').style.display = isJobsheet ? 'block' : 'none';
+        document.getElementById('financial-controls').style.display = isJobsheet ? 'none' : 'grid';
+        document.getElementById('validDateLabel').textContent = isJobsheet ? 'Tarikh Dijangka Siap' : (type === 'INVOICE' ? 'Tarikh Akhir Bayaran' : 'Sah Sehingga');
+        document.getElementById('docNotes').value = defaultNotes[type] || '';
 
-    function deleteRecord(idx) {
-      const records = JSON.parse(localStorage.getItem('anwars_records_v1') || '[]');
-      records.splice(idx, 1);
-      localStorage.setItem('anwars_records_v1', JSON.stringify(records));
-      renderRecordsList();
-    }
+        generateRunningNumber();
+        renderItemsEditor();
+        renderPreview();
+      }
 
-    function clearAllRecords() {
-      if (!confirm('Padam semua rekod dokumen yang disimpan?')) return;
-      localStorage.removeItem('anwars_records_v1');
-      renderRecordsList();
-    }
+      function onDateChange() {
+        var dateVal = document.getElementById('docDate').value;
+        setDefaultValidDate(dateVal);
+        generateRunningNumber();
+        renderPreview();
+      }
 
-    function saveSettings() {
-      const cfg = {
-        name: document.getElementById('setCompName').value,
-        ssm: document.getElementById('setCompSsm').value,
-        addr: document.getElementById('setCompAddr').value,
-        contact: document.getElementById('setCompContact').value,
-        bank: document.getElementById('setBankInfo').value
-      };
-      localStorage.setItem('anwars_settings_v1', JSON.stringify(cfg));
-      applySettings(cfg);
-      alert('Tetapan syarikat dikemas kini.');
-    }
+      function setDefaultValidDate(baseDateStr) {
+        if (!baseDateStr) return;
+        var d = new Date(baseDateStr + 'T00:00:00');
+        if (isNaN(d.getTime())) return;
+        d.setDate(d.getDate() + 14);
+        document.getElementById('validDate').value = d.toISOString().split('T')[0];
+      }
 
-    function loadSettings() {
-      const raw = localStorage.getItem('anwars_settings_v1');
-      if (raw) {
-        const cfg = JSON.parse(raw);
-        document.getElementById('setCompName').value = cfg.name;
-        document.getElementById('setCompSsm').value = cfg.ssm;
-        document.getElementById('setCompAddr').value = cfg.addr;
-        document.getElementById('setCompContact').value = cfg.contact;
-        document.getElementById('setBankInfo').value = cfg.bank;
-        applySettings(cfg);
-      } else {
-        applySettings({
+      function generateRunningNumber() {
+        var prefixMap = { QUOTATION: 'Q', INVOICE: 'INV', JOBSHEET: 'JS' };
+        var prefix = prefixMap[currentDocType] || 'DOC';
+        var dateInput = document.getElementById('docDate').value || new Date().toISOString().split('T')[0];
+        var dateStr = dateInput.replace(/-/g, '');
+        var records = getStorage('anwars_records_v1', []);
+        var sameDayCount = records.filter(function(r) {
+          return r.docNumber && r.docNumber.indexOf(prefix + dateStr) === 0;
+        }).length;
+        var seq = String(sameDayCount + 1).padStart(3, '0');
+        document.getElementById('docNumber').value = prefix + dateStr + '-' + seq;
+      }
+
+      function addItem() {
+        items.push({ desc: '', qty: 1, price: 0 });
+        renderItemsEditor();
+        renderPreview();
+      }
+
+      function removeItem(index) {
+        if (items.length <= 1) return;
+        items.splice(index, 1);
+        renderItemsEditor();
+        renderPreview();
+      }
+
+      function updateItem(index, field, value) {
+        if (!items[index]) return;
+        if (field === 'qty' || field === 'price') {
+          items[index][field] = parseFloat(value) || 0;
+        } else {
+          items[index][field] = value;
+        }
+        renderPreview();
+      }
+
+      function renderItemsEditor() {
+        var container = document.getElementById('items-container');
+        var isJobsheet = currentDocType === 'JOBSHEET';
+        container.innerHTML = '';
+
+        items.forEach(function(item, idx) {
+          var div = document.createElement('div');
+          div.className = 'item-card';
+
+          var header = document.createElement('div');
+          header.className = 'item-header';
+          var titleSpan = document.createElement('span');
+          titleSpan.textContent = 'Item #' + (idx + 1);
+          header.appendChild(titleSpan);
+
+          if (items.length > 1) {
+            var delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'btn btn-danger';
+            delBtn.textContent = 'Buang';
+            delBtn.addEventListener('click', function() {
+              removeItem(idx);
+            });
+            header.appendChild(delBtn);
+          }
+          div.appendChild(header);
+
+          var descGroup = document.createElement('div');
+          descGroup.className = 'form-group';
+          var descLabel = document.createElement('label');
+          descLabel.textContent = 'Deskripsi Item / Kerja';
+          var descInput = document.createElement('input');
+          descInput.type = 'text';
+          descInput.value = item.desc || '';
+          descInput.placeholder = 'Nama produk atau perkhidmatan';
+          descInput.addEventListener('input', function() {
+            updateItem(idx, 'desc', this.value);
+          });
+          descGroup.appendChild(descLabel);
+          descGroup.appendChild(descInput);
+          div.appendChild(descGroup);
+
+          var grid = document.createElement('div');
+          grid.className = 'grid-2';
+
+          var qtyGroup = document.createElement('div');
+          qtyGroup.className = 'form-group';
+          qtyGroup.style.marginBottom = '0';
+          var qtyLabel = document.createElement('label');
+          qtyLabel.textContent = 'Kuantiti';
+          var qtyInput = document.createElement('input');
+          qtyInput.type = 'number';
+          qtyInput.value = item.qty;
+          qtyInput.min = '1';
+          qtyInput.step = '1';
+          qtyInput.addEventListener('input', function() {
+            updateItem(idx, 'qty', this.value);
+          });
+          qtyGroup.appendChild(qtyLabel);
+          qtyGroup.appendChild(qtyInput);
+          grid.appendChild(qtyGroup);
+
+          var priceGroup = document.createElement('div');
+          priceGroup.className = 'form-group';
+          priceGroup.style.marginBottom = '0';
+          if (isJobsheet) priceGroup.style.display = 'none';
+          var priceLabel = document.createElement('label');
+          priceLabel.textContent = 'Harga Seunit (RM)';
+          var priceInput = document.createElement('input');
+          priceInput.type = 'number';
+          priceInput.value = item.price;
+          priceInput.min = '0';
+          priceInput.step = '0.01';
+          priceInput.addEventListener('input', function() {
+            updateItem(idx, 'price', this.value);
+          });
+          priceGroup.appendChild(priceLabel);
+          priceGroup.appendChild(priceInput);
+          grid.appendChild(priceGroup);
+
+          div.appendChild(grid);
+          container.appendChild(div);
+        });
+      }
+
+      function formatDisplayDate(isoDate) {
+        if (!isoDate) return '-';
+        var parts = isoDate.split('-');
+        return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : isoDate;
+      }
+
+      function renderPreview() {
+        var isJobsheet = currentDocType === 'JOBSHEET';
+        document.getElementById('prev-doc-type').textContent = currentDocType;
+        document.getElementById('prev-doc-number').textContent = document.getElementById('docNumber').value || '-';
+        document.getElementById('prev-doc-date').textContent = formatDisplayDate(document.getElementById('docDate').value);
+        document.getElementById('prev-valid-label').textContent = isJobsheet ? 'Tarikh Siap:' : (currentDocType === 'INVOICE' ? 'Tarikh Akhir:' : 'Sah Sehingga:');
+        document.getElementById('prev-valid-date').textContent = formatDisplayDate(document.getElementById('validDate').value);
+
+        document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value || 'Pelanggan Tunai';
+        document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value || '-';
+        var phone = document.getElementById('clientPhone').value;
+        document.getElementById('prev-client-phone').textContent = phone ? 'Tel / PIC: ' + phone : '';
+
+        document.getElementById('prev-jobsheet-box').style.display = isJobsheet ? 'block' : 'none';
+        document.getElementById('prev-js-material').textContent = document.getElementById('jsMaterial').value || '-';
+        document.getElementById('prev-js-finishing').textContent = document.getElementById('jsFinishing').value || '-';
+        document.getElementById('prev-js-sizes').textContent = document.getElementById('jsSizes').value || '-';
+        document.getElementById('prev-js-pic').textContent = document.getElementById('jsPic').value || '-';
+
+        document.getElementById('th-price').style.display = isJobsheet ? 'none' : '';
+        document.getElementById('th-total').style.display = isJobsheet ? 'none' : '';
+
+        var tbody = document.getElementById('prev-items-body');
+        tbody.innerHTML = '';
+        var subtotal = 0;
+
+        items.forEach(function(item, idx) {
+          var lineTotal = (item.qty || 0) * (item.price || 0);
+          subtotal += lineTotal;
+          var tr = document.createElement('tr');
+          tr.innerHTML =
+            '<td class="text-center">' + (idx + 1) + '</td>' +
+            '<td>' + escapeHtml(item.desc || '-') + '</td>' +
+            '<td class="text-center">' + (item.qty || 0) + '</td>' +
+            '<td class="text-right" style="' + (isJobsheet ? 'display:none;' : '') + '">' + (item.price || 0).toFixed(2) + '</td>' +
+            '<td class="text-right" style="' + (isJobsheet ? 'display:none;' : '') + '">' + lineTotal.toFixed(2) + '</td>';
+          tbody.appendChild(tr);
+        });
+
+        var discount = parseFloat(document.getElementById('discountAmount').value) || 0;
+        var deposit = parseFloat(document.getElementById('depositAmount').value) || 0;
+        var grandTotal = Math.max(0, subtotal - discount);
+        var balance = Math.max(0, grandTotal - deposit);
+
+        document.getElementById('prev-totals-table').style.display = isJobsheet ? 'none' : 'table';
+        document.getElementById('prev-words-box').style.display = isJobsheet ? 'none' : 'block';
+        document.getElementById('prev-bank-info').style.display = isJobsheet ? 'none' : 'block';
+
+        document.getElementById('prev-subtotal').textContent = subtotal.toFixed(2);
+        document.getElementById('row-discount').style.display = discount > 0 ? '' : 'none';
+        document.getElementById('prev-discount').textContent = '- ' + discount.toFixed(2);
+        document.getElementById('prev-grand-total').textContent = grandTotal.toFixed(2);
+        document.getElementById('row-deposit').style.display = deposit > 0 ? '' : 'none';
+        document.getElementById('prev-deposit').textContent = '- ' + deposit.toFixed(2);
+        document.getElementById('row-balance').style.display = deposit > 0 ? '' : 'none';
+        document.getElementById('prev-balance').textContent = balance.toFixed(2);
+
+        document.getElementById('prev-amount-words').textContent = numberToMalayWords(grandTotal);
+        document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value || '-';
+      }
+
+      function downloadPDF() {
+        renderPreview();
+        var element = document.getElementById('a4-sheet');
+        var docNum = (document.getElementById('docNumber').value || 'AnwarsStudio_Doc').trim();
+
+        if (typeof window.html2pdf === 'function') {
+          var opt = {
+            margin: 0,
+            filename: docNum + '.pdf',
+            image: { type: 'jpeg', quality: 0.98 },
+            html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+            jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+          };
+          window.html2pdf().set(opt).from(element).save();
+        } else {
+          document.title = docNum;
+          window.print();
+        }
+      }
+
+      function saveRecord() {
+        var record = {
+          id: Date.now(),
+          docType: currentDocType,
+          docNumber: document.getElementById('docNumber').value,
+          docDate: document.getElementById('docDate').value,
+          validDate: document.getElementById('validDate').value,
+          clientName: document.getElementById('clientName').value || 'Pelanggan Tunai',
+          clientPhone: document.getElementById('clientPhone').value,
+          clientAddress: document.getElementById('clientAddress').value,
+          jsMaterial: document.getElementById('jsMaterial').value,
+          jsFinishing: document.getElementById('jsFinishing').value,
+          jsSizes: document.getElementById('jsSizes').value,
+          jsPic: document.getElementById('jsPic').value,
+          items: JSON.parse(JSON.stringify(items)),
+          discount: parseFloat(document.getElementById('discountAmount').value) || 0,
+          deposit: parseFloat(document.getElementById('depositAmount').value) || 0,
+          notes: document.getElementById('docNotes').value
+        };
+
+        var records = getStorage('anwars_records_v1', []);
+        var existingIdx = records.findIndex(function(r) {
+          return r.docNumber === record.docNumber;
+        });
+        if (existingIdx >= 0) {
+          records[existingIdx] = record;
+        } else {
+          records.unshift(record);
+        }
+        setStorage('anwars_records_v1', records);
+        renderRecordsList();
+        alert('Dokumen ' + record.docNumber + ' berjaya disimpan!');
+      }
+
+      function saveAndNew() {
+        saveRecord();
+        items = [{ desc: '', qty: 1, price: 0 }];
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientPhone').value = '';
+        document.getElementById('clientAddress').value = '';
+        document.getElementById('jsMaterial').value = '';
+        document.getElementById('jsFinishing').value = '';
+        document.getElementById('jsSizes').value = '';
+        document.getElementById('jsPic').value = '';
+        document.getElementById('discountAmount').value = 0;
+        document.getElementById('depositAmount').value = 0;
+        generateRunningNumber();
+        renderItemsEditor();
+        renderPreview();
+        switchTab('editor');
+      }
+
+      function renderRecordsList() {
+        var records = getStorage('anwars_records_v1', []);
+        document.getElementById('record-count').textContent = records.length;
+        var container = document.getElementById('records-list');
+
+        if (records.length === 0) {
+          container.innerHTML = '<p style="color: var(--muted); font-size: 0.85rem;">Tiada rekod disimpan lagi.</p>';
+          return;
+        }
+
+        container.innerHTML = '';
+        records.forEach(function(r, idx) {
+          var badgeClass = 'badge-' + r.docType.toLowerCase();
+          var total = r.items.reduce(function(acc, it) {
+            return acc + (it.qty * it.price);
+          }, 0) - (r.discount || 0);
+
+          var row = document.createElement('div');
+          row.className = 'record-item';
+
+          var infoDiv = document.createElement('div');
+          infoDiv.innerHTML =
+            '<span class="badge ' + badgeClass + '">' + escapeHtml(r.docType) + '</span>' +
+            '<strong style="font-size:0.9rem; margin-left:4px;">' + escapeHtml(r.docNumber) + '</strong>' +
+            '<div style="font-size:0.8rem; color:#475569; margin-top:2px;">' +
+              escapeHtml(r.clientName) + ' • ' + formatDisplayDate(r.docDate) +
+              (r.docType !== 'JOBSHEET' ? ' • <strong>RM ' + total.toFixed(2) + '</strong>' : '') +
+            '</div>';
+
+          var btnDiv = document.createElement('div');
+          btnDiv.style.display = 'flex';
+          btnDiv.style.gap = '6px';
+
+          var openBtn = document.createElement('button');
+          openBtn.type = 'button';
+          openBtn.className = 'btn btn-outline btn-sm';
+          openBtn.textContent = 'Buka';
+          openBtn.addEventListener('click', function() {
+            loadRecord(idx);
+          });
+
+          var delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.className = 'btn btn-danger';
+          delBtn.textContent = 'X';
+          delBtn.addEventListener('click', function() {
+            deleteRecord(idx);
+          });
+
+          btnDiv.appendChild(openBtn);
+          btnDiv.appendChild(delBtn);
+
+          row.appendChild(infoDiv);
+          row.appendChild(btnDiv);
+          container.appendChild(row);
+        });
+      }
+
+      function loadRecord(idx) {
+        var records = getStorage('anwars_records_v1', []);
+        var r = records[idx];
+        if (!r) return;
+
+        setDocType(r.docType);
+        document.getElementById('docNumber').value = r.docNumber;
+        document.getElementById('docDate').value = r.docDate;
+        document.getElementById('validDate').value = r.validDate;
+        document.getElementById('clientName').value = r.clientName;
+        document.getElementById('clientPhone').value = r.clientPhone || '';
+        document.getElementById('clientAddress').value = r.clientAddress || '';
+        document.getElementById('jsMaterial').value = r.jsMaterial || '';
+        document.getElementById('jsFinishing').value = r.jsFinishing || '';
+        document.getElementById('jsSizes').value = r.jsSizes || '';
+        document.getElementById('jsPic').value = r.jsPic || '';
+        items = JSON.parse(JSON.stringify(r.items));
+        document.getElementById('discountAmount').value = r.discount || 0;
+        document.getElementById('depositAmount').value = r.deposit || 0;
+        document.getElementById('docNotes').value = r.notes || '';
+
+        renderItemsEditor();
+        renderPreview();
+        switchTab('editor');
+      }
+
+      function deleteRecord(idx) {
+        var records = getStorage('anwars_records_v1', []);
+        records.splice(idx, 1);
+        setStorage('anwars_records_v1', records);
+        renderRecordsList();
+      }
+
+      function clearAllRecords() {
+        if (!confirm('Padam semua rekod dokumen yang disimpan?')) return;
+        try {
+          localStorage.removeItem('anwars_records_v1');
+        } catch (e) {}
+        renderRecordsList();
+      }
+
+      function saveSettings() {
+        var cfg = {
           name: document.getElementById('setCompName').value,
           ssm: document.getElementById('setCompSsm').value,
           addr: document.getElementById('setCompAddr').value,
           contact: document.getElementById('setCompContact').value,
           bank: document.getElementById('setBankInfo').value
+        };
+        setStorage('anwars_settings_v1', cfg);
+        applySettings(cfg);
+        alert('Tetapan syarikat dikemas kini.');
+      }
+
+      function loadSettings() {
+        var cfg = getStorage('anwars_settings_v1', null);
+        if (cfg) {
+          document.getElementById('setCompName').value = cfg.name;
+          document.getElementById('setCompSsm').value = cfg.ssm;
+          document.getElementById('setCompAddr').value = cfg.addr;
+          document.getElementById('setCompContact').value = cfg.contact;
+          document.getElementById('setBankInfo').value = cfg.bank;
+          applySettings(cfg);
+        } else {
+          applySettings({
+            name: document.getElementById('setCompName').value,
+            ssm: document.getElementById('setCompSsm').value,
+            addr: document.getElementById('setCompAddr').value,
+            contact: document.getElementById('setCompContact').value,
+            bank: document.getElementById('setBankInfo').value
+          });
+        }
+      }
+
+      function applySettings(cfg) {
+        document.getElementById('prev-comp-name').textContent = cfg.name;
+        document.getElementById('prev-comp-ssm').textContent = cfg.ssm;
+        document.getElementById('prev-comp-addr').textContent = cfg.addr;
+        document.getElementById('prev-comp-contact').textContent = cfg.contact;
+        document.getElementById('prev-bank-info').textContent = cfg.bank;
+      }
+
+      function numberToMalayWords(amount) {
+        if (amount === 0) return 'Sifar Sahaja';
+        var ones = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Lapan', 'Sembilan'];
+        function convertThreeDigits(n) {
+          var str = '';
+          if (n >= 100) {
+            var h = Math.floor(n / 100);
+            str += (h === 1 ? 'Seratus ' : ones[h] + ' Ratus ');
+            n %= 100;
+          }
+          if (n >= 20) {
+            str += ones[Math.floor(n / 10)] + ' Puluh ';
+            n %= 10;
+          } else if (n >= 10) {
+            if (n === 10) return str + 'Sepuluh ';
+            if (n === 11) return str + 'Sebelas ';
+            return str + ones[n - 10] + ' Belas ';
+          }
+          if (n > 0) str += ones[n] + ' ';
+          return str;
+        }
+
+        var ringgit = Math.floor(amount);
+        var sen = Math.round((amount - ringgit) * 100);
+        var words = '';
+
+        if (ringgit >= 1000000) {
+          words += convertThreeDigits(Math.floor(ringgit / 1000000)) + 'Juta ';
+        }
+        var thousands = Math.floor((ringgit % 1000000) / 1000);
+        if (thousands > 0) {
+          words += (thousands === 1 ? 'Seribu ' : convertThreeDigits(thousands) + 'Ribu ');
+        }
+        var remainder = ringgit % 1000;
+        if (remainder > 0) {
+          words += convertThreeDigits(remainder);
+        }
+
+        words = words.trim();
+        if (sen > 0) {
+          words += (words ? ' Dan ' : '') + convertThreeDigits(sen).trim() + ' Sen';
+        }
+        return words + ' Sahaja';
+      }
+
+      function escapeHtml(text) {
+        var div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+      }
+
+      function init() {
+        loadSettings();
+        var today = new Date().toISOString().split('T')[0];
+        document.getElementById('docDate').value = today;
+        setDefaultValidDate(today);
+        document.getElementById('docNotes').value = defaultNotes.QUOTATION;
+        generateRunningNumber();
+        renderItemsEditor();
+        renderRecordsList();
+        renderPreview();
+
+        // Tab buttons
+        document.querySelectorAll('.nav-tab').forEach(function(tab) {
+          tab.addEventListener('click', function() {
+            switchTab(this.getAttribute('data-tab'));
+          });
         });
-      }
-    }
 
-    function applySettings(cfg) {
-      document.getElementById('prev-comp-name').textContent = cfg.name;
-      document.getElementById('prev-comp-ssm').textContent = cfg.ssm;
-      document.getElementById('prev-comp-addr').textContent = cfg.addr;
-      document.getElementById('prev-comp-contact').textContent = cfg.contact;
-      document.getElementById('prev-bank-info').textContent = cfg.bank;
-    }
+        // Document type buttons
+        document.querySelectorAll('.doc-type-btn').forEach(function(btn) {
+          btn.addEventListener('click', function() {
+            setDocType(this.getAttribute('data-type'));
+          });
+        });
 
-    function numberToMalayWords(amount) {
-      if (amount === 0) return 'Sifar Sahaja';
-      const ones = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Lapan', 'Sembilan'];
-      function convertThreeDigits(n) {
-        let str = '';
-        if (n >= 100) {
-          const h = Math.floor(n / 100);
-          str += (h === 1 ? 'Seratus ' : ones[h] + ' Ratus ');
-          n %= 100;
-        }
-        if (n >= 20) {
-          str += ones[Math.floor(n / 10)] + ' Puluh ';
-          n %= 10;
-        } else if (n >= 10) {
-          if (n === 10) return str + 'Sepuluh ';
-          if (n === 11) return str + 'Sebelas ';
-          return str + ones[n - 10] + ' Belas ';
-        }
-        if (n > 0) str += ones[n] + ' ';
-        return str;
-      }
+        // Form inputs live binding
+        ['docNumber', 'validDate', 'clientName', 'clientPhone', 'clientAddress',
+         'jsMaterial', 'jsFinishing', 'jsSizes', 'jsPic',
+         'discountAmount', 'depositAmount', 'docNotes'].forEach(function(id) {
+          var el = document.getElementById(id);
+          if (el) {
+            el.addEventListener('input', renderPreview);
+            el.addEventListener('change', renderPreview);
+          }
+        });
 
-      const ringgit = Math.floor(amount);
-      const sen = Math.round((amount - ringgit) * 100);
-      let words = '';
-
-      if (ringgit >= 1000000) {
-        words += convertThreeDigits(Math.floor(ringgit / 1000000)) + 'Juta ';
-      }
-      const thousands = Math.floor((ringgit % 1000000) / 1000);
-      if (thousands > 0) {
-        words += (thousands === 1 ? 'Seribu ' : convertThreeDigits(thousands) + 'Ribu ');
-      }
-      const remainder = ringgit % 1000;
-      if (remainder > 0) {
-        words += convertThreeDigits(remainder);
+        document.getElementById('docDate').addEventListener('change', onDateChange);
+        document.getElementById('btnAutoNumber').addEventListener('click', function() {
+          generateRunningNumber();
+          renderPreview();
+        });
+        document.getElementById('btnAddItem').addEventListener('click', addItem);
+        document.getElementById('btnSaveRecord').addEventListener('click', saveRecord);
+        document.getElementById('btnGoPreview').addEventListener('click', function() {
+          switchTab('preview');
+        });
+        document.getElementById('btnDownloadPdf').addEventListener('click', downloadPDF);
+        document.getElementById('btnSaveNew').addEventListener('click', saveAndNew);
+        document.getElementById('btnClearAll').addEventListener('click', clearAllRecords);
+        document.getElementById('btnSaveSettings').addEventListener('click', saveSettings);
       }
 
-      words = words.trim();
-      if (sen > 0) {
-        words += (words ? ' Dan ' : '') + convertThreeDigits(sen).trim() + ' Sen';
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+      } else {
+        init();
       }
-      return words + ' Sahaja';
-    }
-
-    function escapeHtml(text) {
-      const div = document.createElement('div');
-      div.textContent = text;
-      return div.innerHTML;
-    }
+    })();
   </script>
 </body>
 </html>
