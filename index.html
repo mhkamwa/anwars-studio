@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Anwars Studio — Sistem Quotation, Invoice & Jobsheet</title>
+  <title>Anwars Studio — Sistem Quotation, Invoice & Receipt</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <style>
     :root {
@@ -454,20 +454,21 @@
       border: none;
     }
 
-    .jobsheet-specs {
+    .receipt-specs {
       border: 1px solid #cbd5e1;
       border-radius: 6px;
       padding: 10px 12px;
       margin-bottom: 14px;
-      background: #f8fafc;
+      background: #f0fdf4;
+      border-left: 4px solid #16a34a;
     }
 
-    .jobsheet-specs h4 {
+    .receipt-specs h4 {
       margin: 0 0 8px 0;
       font-size: 9pt;
-      color: var(--primary);
+      color: #166534;
       text-transform: uppercase;
-      border-bottom: 1px solid #cbd5e1;
+      border-bottom: 1px solid #bbf7d0;
       padding-bottom: 4px;
     }
 
@@ -525,7 +526,7 @@
 
     .badge-quotation { background: #dbeafe; color: #1e40af; }
     .badge-invoice { background: #dcfce7; color: #166534; }
-    .badge-jobsheet { background: #fef3c7; color: #92400e; }
+    .badge-receipt { background: #f3e8ff; color: #6b21a8; }
 
     @media print {
       body { background: #ffffff; }
@@ -559,7 +560,7 @@
         <div class="doc-type-bar">
           <button type="button" class="doc-type-btn active" data-type="QUOTATION" onclick="setDocType('QUOTATION')">QUOTATION</button>
           <button type="button" class="doc-type-btn" data-type="INVOICE" onclick="setDocType('INVOICE')">INVOICE</button>
-          <button type="button" class="doc-type-btn" data-type="JOBSHEET" onclick="setDocType('JOBSHEET')">JOBSHEET</button>
+          <button type="button" class="doc-type-btn" data-type="RECEIPT" onclick="setDocType('RECEIPT')">RECEIPT</button>
         </div>
 
         <div class="grid-3">
@@ -575,7 +576,7 @@
             <input type="date" id="docDate" onchange="onDateChange()" />
           </div>
           <div class="form-group">
-            <label id="validDateLabel">Sah Sehingga / Tarikh Siap</label>
+            <label id="validDateLabel">Sah Sehingga</label>
             <input type="date" id="validDate" onchange="renderPreview()" />
           </div>
         </div>
@@ -599,25 +600,17 @@
         </div>
       </div>
 
-      <!-- Jobsheet Extra Panel -->
-      <div class="card" id="jobsheet-editor-card" style="display:none; border-left: 4px solid #d97706;">
-        <div class="card-title">Spesifikasi Produksi (Jobsheet)</div>
+      <!-- Receipt Payment Info Panel -->
+      <div class="card" id="receipt-editor-card" style="display:none; border-left: 4px solid #16a34a;">
+        <div class="card-title">Maklumat Penerimaan Bayaran (Receipt)</div>
         <div class="grid-2">
           <div class="form-group">
-            <label>Jenis Material / Kain / Media</label>
-            <input type="text" id="jsMaterial" placeholder="Contoh: Microfiber Mini Eyelet 160gsm" oninput="renderPreview()" />
+            <label>Kaedah Pembayaran</label>
+            <input type="text" id="recMethod" placeholder="Contoh: Online Transfer / DuitNow QR / Tunai" oninput="renderPreview()" />
           </div>
           <div class="form-group">
-            <label>Kaedah Cetakan / Finishing</label>
-            <input type="text" id="jsFinishing" placeholder="Contoh: Full Sublimation + Jahit V-Neck" oninput="renderPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Pecahan Saiz / Ukuran</label>
-            <input type="text" id="jsSizes" placeholder="Contoh: S(5), M(10), L(8), XL(2)" oninput="renderPreview()" />
-          </div>
-          <div class="form-group">
-            <label>Status / PIC Produksi</label>
-            <input type="text" id="jsPic" placeholder="Contoh: Anwar / Urgent" oninput="renderPreview()" />
+            <label>No. Rujukan Transaksi / Invois</label>
+            <input type="text" id="recRef" placeholder="Contoh: INV20261225-001 / Ref #88219" oninput="renderPreview()" />
           </div>
         </div>
       </div>
@@ -635,7 +628,7 @@
             <input type="number" id="discountAmount" value="0" min="0" step="0.01" oninput="renderPreview()" />
           </div>
           <div class="form-group">
-            <label>Deposit / Bayaran Pendahuluan (RM)</label>
+            <label id="depositLabel">Deposit / Bayaran Pendahuluan (RM)</label>
             <input type="number" id="depositAmount" value="0" min="0" step="0.01" oninput="renderPreview()" />
           </div>
         </div>
@@ -693,21 +686,19 @@
               <!-- Client Info -->
               <div class="client-box">
                 <div>
-                  <h4>Kepada:</h4>
+                  <h4 id="prev-client-heading">Kepada:</h4>
                   <p><strong id="prev-client-name">-</strong></p>
                   <p id="prev-client-address" style="white-space: pre-line;">-</p>
                   <p id="prev-client-phone"></p>
                 </div>
               </div>
 
-              <!-- Jobsheet Production Box -->
-              <div class="jobsheet-specs" id="prev-jobsheet-box" style="display:none;">
-                <h4>Arahan Kerja & Spesifikasi Teknikal</h4>
+              <!-- Receipt Payment Box -->
+              <div class="receipt-specs" id="prev-receipt-box" style="display:none;">
+                <h4>Pengesahan Penerimaan Bayaran</h4>
                 <div class="spec-grid">
-                  <div><strong>Material / Media:</strong> <span id="prev-js-material">-</span></div>
-                  <div><strong>Cetakan / Finishing:</strong> <span id="prev-js-finishing">-</span></div>
-                  <div><strong>Pecahan Saiz:</strong> <span id="prev-js-sizes">-</span></div>
-                  <div><strong>PIC / Status:</strong> <span id="prev-js-pic">-</span></div>
+                  <div><strong>Kaedah Pembayaran:</strong> <span id="prev-rec-method">-</span></div>
+                  <div><strong>No. Rujukan / Invois:</strong> <span id="prev-rec-ref">-</span></div>
                 </div>
               </div>
 
@@ -718,8 +709,8 @@
                     <th style="width: 6%;" class="text-center">Bil</th>
                     <th style="width: 52%;">Perkara / Deskripsi</th>
                     <th style="width: 12%;" class="text-center">Kuantiti</th>
-                    <th style="width: 15%;" class="text-right" id="th-price">Harga Seunit (RM)</th>
-                    <th style="width: 15%;" class="text-right" id="th-total">Jumlah (RM)</th>
+                    <th style="width: 15%;" class="text-right">Harga Seunit (RM)</th>
+                    <th style="width: 15%;" class="text-right">Jumlah (RM)</th>
                   </tr>
                 </thead>
                 <tbody id="prev-items-body"></tbody>
@@ -728,7 +719,7 @@
               <!-- Summary & Totals -->
               <div class="summary-section">
                 <div class="words-notes">
-                  <div class="words-box" id="prev-words-box">
+                  <div class="words-box">
                     Ringgit Malaysia: <span id="prev-amount-words">Sifar Sahaja</span>
                   </div>
                   <div>
@@ -737,7 +728,7 @@
                   </div>
                 </div>
 
-                <table class="totals-table" id="prev-totals-table">
+                <table class="totals-table">
                   <tr>
                     <td>Subjumlah</td>
                     <td class="text-right" id="prev-subtotal">0.00</td>
@@ -751,7 +742,7 @@
                     <td class="text-right" id="prev-grand-total">0.00</td>
                   </tr>
                   <tr id="row-deposit">
-                    <td>Deposit Dibayar</td>
+                    <td id="prev-deposit-label">Deposit Dibayar</td>
                     <td class="text-right" id="prev-deposit">0.00</td>
                   </tr>
                   <tr id="row-balance">
@@ -828,9 +819,9 @@
     ];
 
     var defaultNotes = {
-      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
-      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
-      JOBSHEET: '1. Sila semak spesifikasi saiz, warna kod CMYK/Pantone dan posisi logo sebelum cetak.\\n2. Pastikan kawalan kualiti (QC) jahitan dan cetakan disahkan sebelum pembungkusan.'
+      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
+      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
+      RECEIPT: '1. Terima kasih atas pembayaran anda kepada Anwars Studio.\n2. Resit rasmi ini merupakan bukti penerimaan bayaran yang sah.'
     };
 
     function getStorage(key, fallback) {
@@ -877,11 +868,17 @@
         }
       }
 
-      var isJobsheet = (type === 'JOBSHEET');
-      document.getElementById('jobsheet-editor-card').style.display = isJobsheet ? 'block' : 'none';
-      document.getElementById('financial-controls').style.display = isJobsheet ? 'none' : 'grid';
-      document.getElementById('validDateLabel').textContent = isJobsheet ? 'Tarikh Dijangka Siap' : (type === 'INVOICE' ? 'Tarikh Akhir Bayaran' : 'Sah Sehingga');
+      var isReceipt = (type === 'RECEIPT');
+      document.getElementById('receipt-editor-card').style.display = isReceipt ? 'block' : 'none';
+      document.getElementById('validDateLabel').textContent = isReceipt ? 'Tarikh Bayaran Diterima' : (type === 'INVOICE' ? 'Tarikh Akhir Bayaran' : 'Sah Sehingga');
+      document.getElementById('depositLabel').textContent = isReceipt ? 'Jumlah Bayaran Diterima (RM)' : 'Deposit / Bayaran Pendahuluan (RM)';
       document.getElementById('docNotes').value = defaultNotes[type] || '';
+
+      if (isReceipt) {
+        document.getElementById('validDate').value = document.getElementById('docDate').value || getTodayISO();
+      } else {
+        setDefaultValidDate(document.getElementById('docDate').value);
+      }
 
       generateRunningNumber();
       renderItemsEditor();
@@ -890,7 +887,11 @@
 
     function onDateChange() {
       var dateVal = document.getElementById('docDate').value;
-      setDefaultValidDate(dateVal);
+      if (currentDocType === 'RECEIPT') {
+        document.getElementById('validDate').value = dateVal;
+      } else {
+        setDefaultValidDate(dateVal);
+      }
       generateRunningNumber();
       renderPreview();
     }
@@ -910,7 +911,7 @@
     }
 
     function generateRunningNumber() {
-      var prefixMap = { QUOTATION: 'Q', INVOICE: 'INV', JOBSHEET: 'JS' };
+      var prefixMap = { QUOTATION: 'Q', INVOICE: 'INV', RECEIPT: 'REC' };
       var prefix = prefixMap[currentDocType] || 'DOC';
       var dateInput = document.getElementById('docDate').value || getTodayISO();
       var dateStr = dateInput.replace(/-/g, '');
@@ -961,7 +962,6 @@
 
     function renderItemsEditor() {
       var container = document.getElementById('items-container');
-      var isJobsheet = (currentDocType === 'JOBSHEET');
       var html = '';
 
       for (var idx = 0; idx < items.length; idx++) {
@@ -984,7 +984,7 @@
         html += '<input type="number" value="' + item.qty + '" min="1" step="1" oninput="updateItem(' + idx + ', \'qty\', this.value)" />';
         html += '</div>';
 
-        html += '<div class="form-group" style="margin-bottom:0;' + (isJobsheet ? 'display:none;' : '') + '">';
+        html += '<div class="form-group" style="margin-bottom:0;">';
         html += '<label>Harga Seunit (RM)</label>';
         html += '<input type="number" value="' + item.price + '" min="0" step="0.01" oninput="updateItem(' + idx + ', \'price\', this.value)" />';
         html += '</div>';
@@ -1001,26 +1001,22 @@
     }
 
     function renderPreview() {
-      var isJobsheet = (currentDocType === 'JOBSHEET');
+      var isReceipt = (currentDocType === 'RECEIPT');
       document.getElementById('prev-doc-type').textContent = currentDocType;
       document.getElementById('prev-doc-number').textContent = document.getElementById('docNumber').value || '-';
       document.getElementById('prev-doc-date').textContent = formatDisplayDate(document.getElementById('docDate').value);
-      document.getElementById('prev-valid-label').textContent = isJobsheet ? 'Tarikh Siap:' : (currentDocType === 'INVOICE' ? 'Tarikh Akhir:' : 'Sah Sehingga:');
+      document.getElementById('prev-valid-label').textContent = isReceipt ? 'Tarikh Bayaran:' : (currentDocType === 'INVOICE' ? 'Tarikh Akhir:' : 'Sah Sehingga:');
       document.getElementById('prev-valid-date').textContent = formatDisplayDate(document.getElementById('validDate').value);
 
+      document.getElementById('prev-client-heading').textContent = isReceipt ? 'Diterima Daripada:' : 'Kepada:';
       document.getElementById('prev-client-name').textContent = document.getElementById('clientName').value || 'Pelanggan Tunai';
       document.getElementById('prev-client-address').textContent = document.getElementById('clientAddress').value || '-';
       var phone = document.getElementById('clientPhone').value;
       document.getElementById('prev-client-phone').textContent = phone ? 'Tel / PIC: ' + phone : '';
 
-      document.getElementById('prev-jobsheet-box').style.display = isJobsheet ? 'block' : 'none';
-      document.getElementById('prev-js-material').textContent = document.getElementById('jsMaterial').value || '-';
-      document.getElementById('prev-js-finishing').textContent = document.getElementById('jsFinishing').value || '-';
-      document.getElementById('prev-js-sizes').textContent = document.getElementById('jsSizes').value || '-';
-      document.getElementById('prev-js-pic').textContent = document.getElementById('jsPic').value || '-';
-
-      document.getElementById('th-price').style.display = isJobsheet ? 'none' : '';
-      document.getElementById('th-total').style.display = isJobsheet ? 'none' : '';
+      document.getElementById('prev-receipt-box').style.display = isReceipt ? 'block' : 'none';
+      document.getElementById('prev-rec-method').textContent = document.getElementById('recMethod').value || '-';
+      document.getElementById('prev-rec-ref').textContent = document.getElementById('recRef').value || '-';
 
       var tbody = document.getElementById('prev-items-body');
       var rowsHtml = '';
@@ -1034,8 +1030,8 @@
         rowsHtml += '<td class="text-center">' + (idx + 1) + '</td>';
         rowsHtml += '<td>' + escapeHtml(item.desc || '-') + '</td>';
         rowsHtml += '<td class="text-center">' + (item.qty || 0) + '</td>';
-        rowsHtml += '<td class="text-right" style="' + (isJobsheet ? 'display:none;' : '') + '">' + (item.price || 0).toFixed(2) + '</td>';
-        rowsHtml += '<td class="text-right" style="' + (isJobsheet ? 'display:none;' : '') + '">' + lineTotal.toFixed(2) + '</td>';
+        rowsHtml += '<td class="text-right">' + (item.price || 0).toFixed(2) + '</td>';
+        rowsHtml += '<td class="text-right">' + lineTotal.toFixed(2) + '</td>';
         rowsHtml += '</tr>';
       }
       tbody.innerHTML = rowsHtml;
@@ -1045,20 +1041,19 @@
       var grandTotal = Math.max(0, subtotal - discount);
       var balance = Math.max(0, grandTotal - deposit);
 
-      document.getElementById('prev-totals-table').style.display = isJobsheet ? 'none' : 'table';
-      document.getElementById('prev-words-box').style.display = isJobsheet ? 'none' : 'block';
-      document.getElementById('prev-bank-info').style.display = isJobsheet ? 'none' : 'block';
-
       document.getElementById('prev-subtotal').textContent = subtotal.toFixed(2);
       document.getElementById('row-discount').style.display = discount > 0 ? '' : 'none';
       document.getElementById('prev-discount').textContent = '- ' + discount.toFixed(2);
       document.getElementById('prev-grand-total').textContent = grandTotal.toFixed(2);
+
+      document.getElementById('prev-deposit-label').textContent = isReceipt ? 'Jumlah Dibayar' : 'Deposit Dibayar';
       document.getElementById('row-deposit').style.display = deposit > 0 ? '' : 'none';
-      document.getElementById('prev-deposit').textContent = '- ' + deposit.toFixed(2);
+      document.getElementById('prev-deposit').textContent = (isReceipt ? '' : '- ') + deposit.toFixed(2);
       document.getElementById('row-balance').style.display = deposit > 0 ? '' : 'none';
       document.getElementById('prev-balance').textContent = balance.toFixed(2);
 
-      document.getElementById('prev-amount-words').textContent = numberToMalayWords(grandTotal);
+      var wordsAmount = (isReceipt && deposit > 0) ? deposit : grandTotal;
+      document.getElementById('prev-amount-words').textContent = numberToMalayWords(wordsAmount);
       document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value || '-';
     }
 
@@ -1092,10 +1087,8 @@
         clientName: document.getElementById('clientName').value || 'Pelanggan Tunai',
         clientPhone: document.getElementById('clientPhone').value,
         clientAddress: document.getElementById('clientAddress').value,
-        jsMaterial: document.getElementById('jsMaterial').value,
-        jsFinishing: document.getElementById('jsFinishing').value,
-        jsSizes: document.getElementById('jsSizes').value,
-        jsPic: document.getElementById('jsPic').value,
+        recMethod: document.getElementById('recMethod').value,
+        recRef: document.getElementById('recRef').value,
         items: JSON.parse(JSON.stringify(items)),
         discount: parseFloat(document.getElementById('discountAmount').value) || 0,
         deposit: parseFloat(document.getElementById('depositAmount').value) || 0,
@@ -1126,10 +1119,8 @@
       document.getElementById('clientName').value = '';
       document.getElementById('clientPhone').value = '';
       document.getElementById('clientAddress').value = '';
-      document.getElementById('jsMaterial').value = '';
-      document.getElementById('jsFinishing').value = '';
-      document.getElementById('jsSizes').value = '';
-      document.getElementById('jsPic').value = '';
+      document.getElementById('recMethod').value = '';
+      document.getElementById('recRef').value = '';
       document.getElementById('discountAmount').value = 0;
       document.getElementById('depositAmount').value = 0;
       generateRunningNumber();
@@ -1151,7 +1142,8 @@
       var html = '';
       for (var idx = 0; idx < records.length; idx++) {
         var r = records[idx];
-        var badgeClass = 'badge-' + r.docType.toLowerCase();
+        var typeLower = r.docType.toLowerCase();
+        var badgeClass = 'badge-' + typeLower;
         var total = 0;
         for (var k = 0; k < r.items.length; k++) {
           total += (r.items[k].qty * r.items[k].price);
@@ -1164,9 +1156,7 @@
         html += '<strong style="font-size:0.9rem;">' + escapeHtml(r.docNumber) + '</strong>';
         html += '<div style="font-size:0.8rem; color:#475569; margin-top:2px;">';
         html += escapeHtml(r.clientName) + ' • ' + formatDisplayDate(r.docDate);
-        if (r.docType !== 'JOBSHEET') {
-          html += ' • <strong>RM ' + total.toFixed(2) + '</strong>';
-        }
+        html += ' • <strong>RM ' + total.toFixed(2) + '</strong>';
         html += '</div></div>';
         html += '<div style="display:flex; gap:6px;">';
         html += '<button type="button" class="btn btn-outline btn-sm" onclick="loadRecord(' + idx + ')">Buka</button>';
@@ -1181,17 +1171,16 @@
       var r = records[idx];
       if (!r) return;
 
-      setDocType(r.docType);
+      var targetType = (r.docType === 'JOBSHEET') ? 'RECEIPT' : r.docType;
+      setDocType(targetType);
       document.getElementById('docNumber').value = r.docNumber;
       document.getElementById('docDate').value = r.docDate;
       document.getElementById('validDate').value = r.validDate;
       document.getElementById('clientName').value = r.clientName;
       document.getElementById('clientPhone').value = r.clientPhone || '';
       document.getElementById('clientAddress').value = r.clientAddress || '';
-      document.getElementById('jsMaterial').value = r.jsMaterial || '';
-      document.getElementById('jsFinishing').value = r.jsFinishing || '';
-      document.getElementById('jsSizes').value = r.jsSizes || '';
-      document.getElementById('jsPic').value = r.jsPic || '';
+      document.getElementById('recMethod').value = r.recMethod || '';
+      document.getElementById('recRef').value = r.recRef || '';
       items = JSON.parse(JSON.stringify(r.items));
       document.getElementById('discountAmount').value = r.discount || 0;
       document.getElementById('depositAmount').value = r.deposit || 0;
