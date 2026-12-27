@@ -243,6 +243,11 @@
       color: #ffffff;
     }
 
+    .btn-share {
+      background: #16a34a;
+      color: #ffffff;
+    }
+
     .btn-outline {
       background: #ffffff;
       color: var(--primary);
@@ -282,6 +287,50 @@
       grid-template-columns: 1fr 1fr;
       gap: 10px;
       margin-top: 12px;
+    }
+
+    .action-bar-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .action-bar-3 {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .wa-summary-box {
+      background: #f0fdf4;
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .wa-summary-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .wa-summary-header span {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: #166534;
+    }
+
+    .wa-summary-box textarea {
+      background: #ffffff;
+      border: 1px solid #86efac;
+      font-size: 0.85rem;
+      line-height: 1.45;
+      color: #0f172a;
+      resize: vertical;
     }
 
     .preview-wrapper {
@@ -665,10 +714,21 @@
     <!-- SECTION 2: PREVIEW & EXPORT -->
     <div id="sec-preview" class="section">
       <div class="card">
-        <div class="action-bar no-print" style="margin-top:0; margin-bottom: 12px;">
+        <div class="action-bar-3 no-print">
           <button type="button" class="btn btn-primary" onclick="downloadPDF()">Muat Turun PDF (A4)</button>
+          <button type="button" class="btn btn-share" id="btn-share-pdf" onclick="sharePDF()">Share PDF</button>
           <button type="button" class="btn btn-accent" onclick="saveAndNew()">Simpan & Dokumen Baru</button>
         </div>
+
+        <!-- Ringkasan WhatsApp Copy & Paste -->
+        <div class="wa-summary-box no-print">
+          <div class="wa-summary-header">
+            <span>Ringkasan untuk WhatsApp (Copy & Paste)</span>
+            <button type="button" class="btn btn-share btn-sm" id="btn-copy-wa" onclick="copyWhatsAppSummary()">Copy Ringkasan</button>
+          </div>
+          <textarea id="waSummaryText" rows="7" readonly></textarea>
+        </div>
+
         <div class="preview-wrapper">
           <div id="a4-sheet">
             <div>
@@ -1009,6 +1069,89 @@
       return parts.length === 3 ? parts[2] + '/' + parts[1] + '/' + parts[0] : isoDate;
     }
 
+    function buildWhatsAppSummary(subtotal, discount, grandTotal, deposit, balance) {
+      var compName = document.getElementById('setCompName').value || 'ANWARS STUDIO';
+      var docNum = document.getElementById('docNumber').value || '-';
+      var docDate = formatDisplayDate(document.getElementById('docDate').value);
+      var clientName = document.getElementById('clientName').value || 'Pelanggan Tunai';
+      var bankInfo = document.getElementById('setBankInfo').value || '';
+      var isReceipt = (currentDocType === 'RECEIPT');
+
+      var lines = [];
+      lines.push('*' + compName + ' — ' + currentDocType + '*');
+      lines.push('No. Rujukan: *' + docNum + '*');
+      lines.push('Tarikh: ' + docDate);
+      lines.push('Pelanggan: ' + clientName);
+      lines.push('--------------------------------');
+      lines.push('*Butiran Tempahan:*');
+
+      for (var i = 0; i < items.length; i++) {
+        var row = items[i];
+        var itemTitle = row.item !== undefined ? row.item : (row.desc || '-');
+        var itemDesc = row.item !== undefined ? (row.desc || '') : '';
+        var lineTotal = ((row.qty || 0) * (row.price || 0)).toFixed(2);
+        var label = itemTitle + (itemDesc ? ' (' + itemDesc + ')' : '');
+        lines.push((i + 1) + '. ' + label + ' x ' + (row.qty || 0) + ' = RM ' + lineTotal);
+      }
+
+      lines.push('--------------------------------');
+      if (discount > 0) {
+        lines.push('Subjumlah: RM ' + subtotal.toFixed(2));
+        lines.push('Diskaun: -RM ' + discount.toFixed(2));
+      }
+      lines.push('*JUMLAH BESAR: RM ' + grandTotal.toFixed(2) + '*');
+
+      if (deposit > 0) {
+        lines.push((isReceipt ? 'Jumlah Dibayar: ' : 'Deposit Dibayar: ') + 'RM ' + deposit.toFixed(2));
+        lines.push('*Baki Perlu Dibayar: RM ' + balance.toFixed(2) + '*');
+      }
+
+      if (isReceipt) {
+        var method = document.getElementById('recMethod').value;
+        var ref = document.getElementById('recRef').value;
+        if (method) lines.push('Kaedah Bayaran: ' + method);
+        if (ref) lines.push('Rujukan Transaksi: ' + ref);
+      } else if (bankInfo) {
+        lines.push('');
+        lines.push(bankInfo);
+      }
+
+      var waBox = document.getElementById('waSummaryText');
+      if (waBox) {
+        waBox.value = lines.join('\n');
+      }
+    }
+
+    function copyWhatsAppSummary() {
+      var waBox = document.getElementById('waSummaryText');
+      if (!waBox) return;
+      var text = waBox.value;
+      var btn = document.getElementById('btn-copy-wa');
+
+      function markCopied() {
+        if (!btn) return;
+        var orig = btn.textContent;
+        btn.textContent = 'Disalin ✓';
+        setTimeout(function() {
+          btn.textContent = orig;
+        }, 1800);
+      }
+
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(markCopied).catch(function() {
+          waBox.select();
+          waBox.setSelectionRange(0, 99999);
+          document.execCommand('copy');
+          markCopied();
+        });
+      } else {
+        waBox.select();
+        waBox.setSelectionRange(0, 99999);
+        document.execCommand('copy');
+        markCopied();
+      }
+    }
+
     function renderPreview() {
       var isReceipt = (currentDocType === 'RECEIPT');
       document.getElementById('prev-doc-type').textContent = currentDocType;
@@ -1066,6 +1209,18 @@
       var wordsAmount = (isReceipt && deposit > 0) ? deposit : grandTotal;
       document.getElementById('prev-amount-words').textContent = numberToMalayWords(wordsAmount);
       document.getElementById('prev-notes').textContent = document.getElementById('docNotes').value || '-';
+
+      buildWhatsAppSummary(subtotal, discount, grandTotal, deposit, balance);
+    }
+
+    function getPdfOptions(docNum) {
+      return {
+        margin: 0,
+        filename: docNum + '.pdf',
+        image: { type: 'jpeg', quality: 0.98 },
+        html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
     }
 
     function downloadPDF() {
@@ -1074,18 +1229,60 @@
       var docNum = (document.getElementById('docNumber').value || 'AnwarsStudio_Doc').trim();
 
       if (typeof window.html2pdf === 'function') {
-        var opt = {
-          margin: 0,
-          filename: docNum + '.pdf',
-          image: { type: 'jpeg', quality: 0.98 },
-          html2canvas: { scale: 2, useCORS: true, scrollY: 0 },
-          jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' }
-        };
-        window.html2pdf().set(opt).from(element).save();
+        window.html2pdf().set(getPdfOptions(docNum)).from(element).save();
       } else {
         document.title = docNum;
         window.print();
       }
+    }
+
+    function sharePDF() {
+      renderPreview();
+      var element = document.getElementById('a4-sheet');
+      var docNum = (document.getElementById('docNumber').value || 'AnwarsStudio_Doc').trim();
+      var fileName = docNum + '.pdf';
+      var shareBtn = document.getElementById('btn-share-pdf');
+
+      if (typeof window.html2pdf !== 'function') {
+        downloadPDF();
+        return;
+      }
+
+      if (shareBtn) shareBtn.textContent = 'Menjana PDF...';
+
+      window.html2pdf()
+        .set(getPdfOptions(docNum))
+        .from(element)
+        .outputPdf('blob')
+        .then(function(pdfBlob) {
+          if (shareBtn) shareBtn.textContent = 'Share PDF';
+          var file = new File([pdfBlob], fileName, { type: 'application/pdf' });
+          var waText = document.getElementById('waSummaryText') ? document.getElementById('waSummaryText').value : '';
+
+          if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            return navigator.share({
+              files: [file],
+              title: docNum,
+              text: waText
+            });
+          } else {
+            var url = URL.createObjectURL(pdfBlob);
+            var a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
+            alert('Pelayar ini tidak menyokong perkongsian fail terus. Fail ' + fileName + ' telah dimuat turun untuk dikongsi secara manual.');
+          }
+        })
+        .catch(function(err) {
+          if (shareBtn) shareBtn.textContent = 'Share PDF';
+          if (err && err.name !== 'AbortError') {
+            downloadPDF();
+          }
+        });
     }
 
     function saveRecord() {
@@ -1264,6 +1461,7 @@
       };
       setStorage('anwars_settings_v1', cfg);
       applySettings(cfg);
+      renderPreview();
       alert('Tetapan syarikat dikemas kini.');
     }
 
