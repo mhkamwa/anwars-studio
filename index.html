@@ -29,7 +29,6 @@
       overflow-x: hidden;
     }
 
-    /* Header Bar */
     .topbar {
       background: var(--primary);
       color: #ffffff;
@@ -57,7 +56,6 @@
       border-radius: 999px;
     }
 
-    /* Navigation Tabs */
     .nav-tabs {
       display: flex;
       background: #ffffff;
@@ -174,7 +172,6 @@
       color: var(--primary);
     }
 
-    /* Doc Type Selector */
     .doc-type-bar {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -200,7 +197,6 @@
       border-color: var(--primary);
     }
 
-    /* Item Rows */
     .item-card {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -288,7 +284,6 @@
       margin-top: 12px;
     }
 
-    /* A4 Preview Wrapper */
     .preview-wrapper {
       width: 100%;
       overflow-x: auto;
@@ -631,7 +626,7 @@
           </div>
           <div class="form-group">
             <label>No. Rujukan Transaksi / Invois</label>
-            <input type="text" id="recRef" placeholder="Contoh: INV20261225-001 / Ref #88219" oninput="renderPreview()" />
+            <input type="text" id="recRef" placeholder="Contoh: INV20261228-001 / Ref #88219" oninput="renderPreview()" />
           </div>
         </div>
       </div>
@@ -677,7 +672,6 @@
         <div class="preview-wrapper">
           <div id="a4-sheet">
             <div>
-              <!-- Header -->
               <div class="pdf-header">
                 <div class="company-info">
                   <h2 id="prev-comp-name">ANWARS STUDIO</h2>
@@ -690,17 +684,16 @@
                   <table class="meta-table">
                     <tr>
                       <td>No. Rujukan:</td>
-                      <td id="prev-doc-number">Q20261225-001</td>
+                      <td id="prev-doc-number">Q20261228-001</td>
                     </tr>
                     <tr>
                       <td>Tarikh:</td>
-                      <td id="prev-doc-date">25/12/2026</td>
+                      <td id="prev-doc-date">28/12/2026</td>
                     </tr>
                   </table>
                 </div>
               </div>
 
-              <!-- Client Info -->
               <div class="client-box">
                 <div>
                   <h4 id="prev-client-heading">Kepada:</h4>
@@ -710,7 +703,6 @@
                 </div>
               </div>
 
-              <!-- Receipt Payment Box -->
               <div class="receipt-specs" id="prev-receipt-box" style="display:none;">
                 <h4>Pengesahan Penerimaan Bayaran</h4>
                 <div class="spec-grid">
@@ -719,7 +711,6 @@
                 </div>
               </div>
 
-              <!-- Items Table -->
               <table class="a4-table">
                 <thead>
                   <tr>
@@ -734,7 +725,6 @@
                 <tbody id="prev-items-body"></tbody>
               </table>
 
-              <!-- Summary & Totals -->
               <div class="summary-section">
                 <div class="words-notes">
                   <div class="words-box">
@@ -771,7 +761,6 @@
               </div>
             </div>
 
-            <!-- Footer -->
             <div class="pdf-footer">
               <div id="prev-bank-info" style="margin-bottom: 8px; font-weight: 600; color: #1e293b;"></div>
               <div class="sig-row">
@@ -837,9 +826,9 @@
     ];
 
     var defaultNotes = {
-      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
-      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
-      RECEIPT: '1. Terima kasih atas pembayaran anda kepada Anwars Studio.\\n2. Resit rasmi ini merupakan bukti penerimaan bayaran yang sah.'
+      QUOTATION: '1. Sebut harga ini sah selama 14 hari dari tarikh dikeluarkan.\n2. Deposit 50% diperlukan sebelum kerja rekaan/cetakan dimulakan.\n3. Tempoh siap anggaran 7-10 hari bekerja selepas pengesahan artwork.',
+      INVOICE: '1. Sila jelaskan bayaran penuh sebelum penghantaran atau pengambilan tempahan.\n2. Sila sertakan resit transaksi sebagai bukti pembayaran melalui WhatsApp.',
+      RECEIPT: '1. Terima kasih atas pembayaran anda kepada Anwars Studio.\n2. Resit rasmi ini merupakan bukti penerimaan bayaran yang sah.'
     };
 
     function getStorage(key, fallback) {
@@ -1299,4 +1288,91 @@
     }
 
     function applySettings(cfg) {
-      document.getElementById('prev-comp-name').textContent = cfg
+      document.getElementById('prev-comp-name').textContent = cfg.name;
+      document.getElementById('prev-comp-ssm').textContent = cfg.ssm;
+      document.getElementById('prev-comp-addr').textContent = cfg.addr;
+      document.getElementById('prev-comp-contact').textContent = cfg.contact;
+      document.getElementById('prev-bank-info').textContent = cfg.bank;
+    }
+
+    function numberToMalayWords(amount) {
+      if (amount === 0) return 'Sifar Sahaja';
+      var ones = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Lapan', 'Sembilan'];
+      function convertThreeDigits(n) {
+        var str = '';
+        if (n >= 100) {
+          var h = Math.floor(n / 100);
+          str += (h === 1 ? 'Seratus ' : ones[h] + ' Ratus ');
+          n %= 100;
+        }
+        if (n >= 20) {
+          str += ones[Math.floor(n / 10)] + ' Puluh ';
+          n %= 10;
+        } else if (n >= 10) {
+          if (n === 10) return str + 'Sepuluh ';
+          if (n === 11) return str + 'Sebelas ';
+          return str + ones[n - 10] + ' Belas ';
+        }
+        if (n > 0) str += ones[n] + ' ';
+        return str;
+      }
+
+      var ringgit = Math.floor(amount);
+      var sen = Math.round((amount - ringgit) * 100);
+      var words = '';
+
+      if (ringgit >= 1000000) {
+        words += convertThreeDigits(Math.floor(ringgit / 1000000)) + 'Juta ';
+      }
+      var thousands = Math.floor((ringgit % 1000000) / 1000);
+      if (thousands > 0) {
+        words += (thousands === 1 ? 'Seribu ' : convertThreeDigits(thousands) + 'Ribu ');
+      }
+      var remainder = ringgit % 1000;
+      if (remainder > 0) {
+        words += convertThreeDigits(remainder);
+      }
+
+      words = words.trim();
+      if (sen > 0) {
+        words += (words ? ' Dan ' : '') + convertThreeDigits(sen).trim() + ' Sen';
+      }
+      return words + ' Sahaja';
+    }
+
+    function escapeHtml(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function escapeAttr(text) {
+      return String(text)
+        .replace(/&/g, '&amp;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+    }
+
+    function initApp() {
+      loadSettings();
+      var todayStr = getTodayISO();
+      document.getElementById('docDate').value = todayStr;
+      document.getElementById('docNotes').value = defaultNotes.QUOTATION;
+      generateRunningNumber();
+      renderItemsEditor();
+      renderRecordsList();
+      renderPreview();
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
