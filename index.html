@@ -2,7 +2,12 @@
 <html lang="ms">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Anwars Studio" />
+  <meta name="theme-color" content="#0f294a" />
   <title>Anwars Studio — Sistem Quotation, Invoice & Receipt</title>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" defer></script>
   <style>
@@ -32,7 +37,7 @@
     .topbar {
       background: var(--primary);
       color: #ffffff;
-      padding: 14px 18px;
+      padding: calc(14px + env(safe-area-inset-top)) 18px 14px 18px;
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -61,7 +66,7 @@
       background: #ffffff;
       border-bottom: 1px solid var(--border);
       position: sticky;
-      top: 49px;
+      top: calc(49px + env(safe-area-inset-top));
       z-index: 90;
     }
 
@@ -87,7 +92,7 @@
     .container {
       max-width: 1100px;
       margin: 0 auto;
-      padding: 14px;
+      padding: 14px 14px calc(14px + env(safe-area-inset-bottom)) 14px;
     }
 
     .section {
